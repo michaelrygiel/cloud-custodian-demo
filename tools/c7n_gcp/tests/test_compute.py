@@ -693,6 +693,81 @@ class AutoscalerTest(BaseTest):
         self.assertEqual(result_policy['maxNumReplicas'], 4)
 
 
+class AddressTest(BaseTest):
+
+    def test_address_query(self):
+        factory = self.replay_flight_data('address-query', project_id='cloud-custodian')
+        p = self.load_policy(
+            {'name': 'all-addresses',
+             'resource': 'gcp.address'},
+            session_factory=factory)
+        resources = p.run()
+        self.assertEqual(len(resources), 2)
+        self.assertEqual(resources[0]['name'], 'test-address-1')
+        self.assertEqual(resources[0]['status'], 'RESERVED')
+        self.assertEqual(resources[0]['addressType'], 'EXTERNAL')
+        self.assertEqual(resources[1]['name'], 'test-address-2')
+        self.assertEqual(resources[1]['status'], 'IN_USE')
+        self.assertEqual(
+            p.resource_manager.get_urns(resources),
+            [
+                'gcp:compute:us-central1:cloud-custodian:address/test-address-1',
+                'gcp:compute:us-central1:cloud-custodian:address/test-address-2',
+            ],
+        )
+
+    def test_address_get(self):
+        factory = self.replay_flight_data('address-get', project_id='cloud-custodian')
+        p = self.load_policy(
+            {'name': 'one-address',
+             'resource': 'gcp.address',
+             'mode': {
+                 'type': 'gcp-audit',
+                 'methods': ['v1.compute.addresses.insert']
+             }},
+            session_factory=factory)
+        exec_mode = p.get_execution_mode()
+        event = event_data('address-get.json')
+        resources = exec_mode.run(event, None)
+        self.assertEqual(len(resources), 1)
+        self.assertEqual(resources[0]['name'], 'test-address-1')
+        self.assertEqual(resources[0]['status'], 'RESERVED')
+        self.assertEqual(resources[0]['addressType'], 'EXTERNAL')
+        self.assertEqual(
+            p.resource_manager.get_urns(resources),
+            [
+                'gcp:compute:us-central1:cloud-custodian:address/test-address-1',
+            ],
+        )
+
+    def test_address_filter_unattached(self):
+        factory = self.replay_flight_data('address-query', project_id='cloud-custodian')
+        p = self.load_policy(
+            {'name': 'unattached-addresses',
+             'resource': 'gcp.address',
+             'filters': [
+                 {'type': 'value', 'key': 'status', 'value': 'RESERVED'},
+                 {'type': 'value', 'key': 'addressType', 'value': 'EXTERNAL'}]},
+            session_factory=factory)
+        resources = p.run()
+        self.assertEqual(len(resources), 1)
+        self.assertEqual(resources[0]['name'], 'test-address-1')
+
+    def test_address_delete(self):
+        project_id = 'cloud-custodian'
+        factory = self.replay_flight_data('address-delete', project_id=project_id)
+        p = self.load_policy(
+            {'name': 'delete-address',
+             'resource': 'gcp.address',
+             'filters': [{'name': 'test-address-delete'}],
+             'actions': ['delete']},
+            session_factory=factory)
+        resources = p.run()
+        self.assertEqual(len(resources), 1)
+        self.assertEqual(resources[0]['name'], 'test-address-delete')
+        self.assertEqual(resources[0]['status'], 'RESERVED')
+
+
 class ProjectTest(BaseTest):
 
     def test_projects(self):

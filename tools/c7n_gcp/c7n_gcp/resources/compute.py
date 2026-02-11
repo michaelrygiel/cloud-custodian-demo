@@ -517,6 +517,67 @@ class DeleteSnapshot(MethodAction):
         return {'project': project, 'snapshot': snapshot_id}
 
 
+@resources.register('address')
+class Address(QueryResourceManager):
+    """GCP resource: https://cloud.google.com/compute/docs/reference/rest/v1/addresses"""
+    class resource_type(TypeInfo):
+        service = 'compute'
+        version = 'v1'
+        component = 'addresses'
+        enum_spec = ('aggregatedList', 'items.*.addresses[]', None)
+        scope = 'project'
+        name = id = 'name'
+        default_report_fields = [
+            "name", "description", "address", "status",
+            "region", "addressType", "creationTimestamp"]
+        asset_type = "compute.googleapis.com/Address"
+        urn_component = "address"
+
+        @staticmethod
+        def get(client, resource_info):
+            return client.execute_command(
+                'get', {'project': resource_info['project_id'],
+                        'region': resource_info['location'],
+                        'address': resource_info[
+                            'resourceName'].rsplit('/', 1)[-1]})
+
+
+@Address.action_registry.register('delete')
+class DeleteAddress(MethodAction):
+    """Deletes a Compute Address (releases a static IP).
+
+    This is useful as a cost savings policy to release unattached
+    external IP addresses that are incurring charges.
+
+    :Example:
+
+    .. code-block:: yaml
+
+        policies:
+          - name: release-unattached-external-ips
+            resource: gcp.address
+            filters:
+              - type: value
+                key: status
+                value: RESERVED
+              - type: value
+                key: addressType
+                value: EXTERNAL
+            actions:
+              - type: delete
+    """
+    schema = type_schema('delete')
+    method_spec = {'op': 'delete'}
+    attr_filter = ('status', ('RESERVED',))
+    path_param_re = re.compile(
+        '.*?/projects/(.*?)/regions/(.*?)/addresses/(.*)')
+
+    def get_resource_params(self, m, r):
+        project, region, address = self.path_param_re.match(
+            r['selfLink']).groups()
+        return {'project': project, 'region': region, 'address': address}
+
+
 @resources.register('instance-template')
 class InstanceTemplate(QueryResourceManager):
     """GCP resource: https://cloud.google.com/compute/docs/reference/rest/v1/instanceTemplates"""
