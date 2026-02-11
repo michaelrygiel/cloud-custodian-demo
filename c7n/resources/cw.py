@@ -170,6 +170,76 @@ class CompositeAlarmDelete(BaseAction):
 
 @resources.register('log-group')
 class LogGroup(QueryResourceManager):
+    """CloudWatch Log Group resource manager.
+
+    Log groups support filtering on ``retentionInDays`` and ``storedBytes``
+    attributes returned by the ``describe_log_groups`` API using the generic
+    ``value`` filter.
+
+    Note that ``retentionInDays`` is **omitted** from the resource description
+    when no retention policy is configured, so use ``value: absent`` to match
+    log groups without a retention policy.
+
+    :example:
+
+    Filter log groups that have no retention policy set:
+
+    .. code-block:: yaml
+
+            policies:
+              - name: log-groups-no-retention
+                resource: aws.log-group
+                filters:
+                  - type: value
+                    key: retentionInDays
+                    value: absent
+
+    Filter log groups with a retention period greater than 90 days:
+
+    .. code-block:: yaml
+
+            policies:
+              - name: log-groups-retention-too-long
+                resource: aws.log-group
+                filters:
+                  - type: value
+                    key: retentionInDays
+                    value: 90
+                    op: greater-than
+
+    Filter log groups with stored bytes above 100MB:
+
+    .. code-block:: yaml
+
+            policies:
+              - name: log-groups-large
+                resource: aws.log-group
+                filters:
+                  - type: value
+                    key: storedBytes
+                    value: 104857600
+                    op: greater-than
+
+    Apply a retention policy to large log groups that have no retention set:
+
+    .. code-block:: yaml
+
+            policies:
+              - name: log-groups-set-retention-on-large
+                resource: aws.log-group
+                filters:
+                  - type: value
+                    key: retentionInDays
+                    value: absent
+                  - type: value
+                    key: storedBytes
+                    value: 104857600
+                    op: greater-than
+                actions:
+                  - type: retention
+                    days: 90
+    """
+
     class resource_type(TypeInfo):
         service = 'logs'
         arn_type = 'log-group'
