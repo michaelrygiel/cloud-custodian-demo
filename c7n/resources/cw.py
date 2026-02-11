@@ -170,6 +170,78 @@ class CompositeAlarmDelete(BaseAction):
 
 @resources.register('log-group')
 class LogGroup(QueryResourceManager):
+    """Resource manager for CloudWatch Log Groups.
+
+    Log groups can be filtered on their native attributes including
+    ``retentionInDays`` and ``storedBytes`` using the built-in ``value`` filter.
+
+    Note that ``retentionInDays`` is only present in the resource description
+    when a retention policy has been explicitly set. To find log groups with
+    no retention policy, filter for the attribute being ``absent``.
+
+    :example:
+
+    Find log groups with no retention policy set:
+
+    .. code-block:: yaml
+
+            policies:
+              - name: log-group-no-retention
+                resource: aws.log-group
+                filters:
+                  - type: value
+                    key: retentionInDays
+                    value: absent
+
+    :example:
+
+    Find log groups with retention greater than 90 days:
+
+    .. code-block:: yaml
+
+            policies:
+              - name: log-group-high-retention
+                resource: aws.log-group
+                filters:
+                  - type: value
+                    key: retentionInDays
+                    value: 90
+                    op: greater-than
+
+    :example:
+
+    Find log groups with stored size above 100MB and no retention policy:
+
+    .. code-block:: yaml
+
+            policies:
+              - name: log-group-large-no-retention
+                resource: aws.log-group
+                filters:
+                  - type: value
+                    key: retentionInDays
+                    value: absent
+                  - type: value
+                    key: storedBytes
+                    value: 104857600
+                    op: greater-than
+
+    :example:
+
+    Find empty log groups (zero stored bytes):
+
+    .. code-block:: yaml
+
+            policies:
+              - name: log-group-empty
+                resource: aws.log-group
+                filters:
+                  - type: value
+                    key: storedBytes
+                    value: 0
+                    op: eq
+    """
+
     class resource_type(TypeInfo):
         service = 'logs'
         arn_type = 'log-group'
