@@ -492,6 +492,49 @@ class LogGroupTest(BaseTest):
         self.assertEqual(len(resources), 2)
         self.assertIn('c7n:MetricAlarms', resources[0])
 
+    def test_retention_filter_absent(self):
+        factory = self.replay_flight_data('test_log_group_retention_filter')
+        p = self.load_policy(
+            {'name': 'log-groups-no-retention',
+             'resource': 'aws.log-group',
+             'filters': [
+                 {'type': 'retention',
+                  'value': 'absent'}]},
+            session_factory=factory)
+        resources = p.run()
+        self.assertEqual(len(resources), 2)
+        for r in resources:
+            self.assertNotIn('retentionInDays', r)
+
+    def test_retention_filter_days(self):
+        factory = self.replay_flight_data('test_log_group_retention_filter_days')
+        p = self.load_policy(
+            {'name': 'log-groups-short-retention',
+             'resource': 'aws.log-group',
+             'filters': [
+                 {'type': 'retention',
+                  'op': 'less-than',
+                  'value': 90}]},
+            session_factory=factory)
+        resources = p.run()
+        self.assertEqual(len(resources), 1)
+        self.assertEqual(resources[0]['retentionInDays'], 7)
+
+    def test_stored_bytes_filter(self):
+        factory = self.replay_flight_data('test_log_group_stored_bytes_filter')
+        p = self.load_policy(
+            {'name': 'log-groups-with-data',
+             'resource': 'aws.log-group',
+             'filters': [
+                 {'type': 'stored-bytes',
+                  'op': 'greater-than',
+                  'value': 0}]},
+            session_factory=factory)
+        resources = p.run()
+        self.assertEqual(len(resources), 2)
+        for r in resources:
+            self.assertGreater(r['storedBytes'], 0)
+
 
 class DestinationTest(BaseTest):
 

@@ -288,6 +288,75 @@ class LogGroupMetrics(MetricsFilter):
         return [{'Name': 'LogGroupName', 'Value': resource['logGroupName']}]
 
 
+@LogGroup.filter_registry.register('retention')
+class RetentionFilter(ValueFilter):
+    """Filters CloudWatch log groups by their retention period.
+
+    The ``retentionInDays`` attribute is omitted from the API response
+    when a log group has no retention policy (i.e. "Never expire").
+    Use ``value: absent`` to find those groups.
+
+    :example:
+
+    .. code-block:: yaml
+
+            policies:
+              - name: log-groups-no-retention
+                resource: aws.log-group
+                filters:
+                  - type: retention
+                    value: absent
+
+              - name: log-groups-short-retention
+                resource: aws.log-group
+                filters:
+                  - type: retention
+                    op: less-than
+                    value: 90
+    """
+
+    schema = type_schema('retention', rinherit=ValueFilter.schema)
+    schema_alias = False
+    permissions = ('logs:DescribeLogGroups',)
+
+    def __init__(self, data, manager=None):
+        super().__init__(data, manager)
+        self.data['key'] = 'retentionInDays'
+
+
+@LogGroup.filter_registry.register('stored-bytes')
+class StoredBytesFilter(ValueFilter):
+    """Filters CloudWatch log groups by their stored size in bytes.
+
+    :example:
+
+    .. code-block:: yaml
+
+            policies:
+              - name: log-groups-with-data
+                resource: aws.log-group
+                filters:
+                  - type: stored-bytes
+                    op: greater-than
+                    value: 0
+
+              - name: log-groups-over-100mb
+                resource: aws.log-group
+                filters:
+                  - type: stored-bytes
+                    op: greater-than
+                    value: 104857600
+    """
+
+    schema = type_schema('stored-bytes', rinherit=ValueFilter.schema)
+    schema_alias = False
+    permissions = ('logs:DescribeLogGroups',)
+
+    def __init__(self, data, manager=None):
+        super().__init__(data, manager)
+        self.data['key'] = 'storedBytes'
+
+
 @resources.register('log-metric')
 class LogMetric(QueryResourceManager):
     class resource_type(TypeInfo):
