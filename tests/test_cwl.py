@@ -492,6 +492,120 @@ class LogGroupTest(BaseTest):
         self.assertEqual(len(resources), 2)
         self.assertIn('c7n:MetricAlarms', resources[0])
 
+    def test_retention_filter_absent(self):
+        factory = self.replay_flight_data("test_log_group_retention_filter")
+        p = self.load_policy(
+            {
+                "name": "log-groups-no-retention",
+                "resource": "aws.log-group",
+                "filters": [
+                    {
+                        "type": "value",
+                        "key": "retentionInDays",
+                        "value": "absent",
+                    }
+                ],
+            },
+            session_factory=factory,
+        )
+        resources = p.run()
+        self.assertEqual(len(resources), 2)
+        for r in resources:
+            self.assertNotIn("retentionInDays", r)
+
+    def test_retention_filter_value(self):
+        factory = self.replay_flight_data("test_log_group_retention_filter")
+        p = self.load_policy(
+            {
+                "name": "log-groups-high-retention",
+                "resource": "aws.log-group",
+                "filters": [
+                    {
+                        "type": "value",
+                        "key": "retentionInDays",
+                        "value": 30,
+                        "op": "greater-than",
+                    }
+                ],
+            },
+            session_factory=factory,
+        )
+        resources = p.run()
+        self.assertEqual(len(resources), 1)
+        self.assertEqual(resources[0]["retentionInDays"], 90)
+
+    def test_stored_bytes_filter(self):
+        factory = self.replay_flight_data("test_log_group_stored_bytes_filter")
+        p = self.load_policy(
+            {
+                "name": "log-groups-large",
+                "resource": "aws.log-group",
+                "filters": [
+                    {
+                        "type": "value",
+                        "key": "storedBytes",
+                        "value": 104857600,
+                        "op": "greater-than",
+                    }
+                ],
+            },
+            session_factory=factory,
+        )
+        resources = p.run()
+        self.assertEqual(len(resources), 1)
+        self.assertEqual(resources[0]["logGroupName"], "/app/service-a")
+        self.assertEqual(resources[0]["storedBytes"], 209715200)
+
+    def test_stored_bytes_filter_nonzero(self):
+        factory = self.replay_flight_data("test_log_group_stored_bytes_filter")
+        p = self.load_policy(
+            {
+                "name": "log-groups-nonzero-bytes",
+                "resource": "aws.log-group",
+                "filters": [
+                    {
+                        "type": "value",
+                        "key": "storedBytes",
+                        "value": 0,
+                        "op": "greater-than",
+                    }
+                ],
+            },
+            session_factory=factory,
+        )
+        resources = p.run()
+        self.assertEqual(len(resources), 3)
+        for r in resources:
+            self.assertGreater(r["storedBytes"], 0)
+
+    def test_no_retention_and_large_size(self):
+        factory = self.replay_flight_data("test_log_group_stored_bytes_filter")
+        p = self.load_policy(
+            {
+                "name": "log-groups-no-retention-large",
+                "resource": "aws.log-group",
+                "filters": [
+                    {
+                        "type": "value",
+                        "key": "retentionInDays",
+                        "value": "absent",
+                    },
+                    {
+                        "type": "value",
+                        "key": "storedBytes",
+                        "value": 104857600,
+                        "op": "gte",
+                    },
+                ],
+            },
+            session_factory=factory,
+        )
+        resources = p.run()
+        self.assertEqual(len(resources), 1)
+        self.assertEqual(resources[0]["logGroupName"], "/app/service-d")
+        self.assertNotIn("retentionInDays", resources[0])
+        self.assertEqual(resources[0]["storedBytes"], 104857600)
+
 
 class DestinationTest(BaseTest):
 

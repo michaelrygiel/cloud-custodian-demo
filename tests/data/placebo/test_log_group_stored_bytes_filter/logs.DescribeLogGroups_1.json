@@ -1,0 +1,47 @@
+{
+    "status_code": 200,
+    "data": {
+        "ResponseMetadata": {
+            "HTTPStatusCode": 200,
+            "RequestId": "a1b2c3d4-0002-0002-0002-000000000002",
+            "HTTPHeaders": {
+                "x-amzn-requestid": "a1b2c3d4-0002-0002-0002-000000000002",
+                "date": "Mon, 10 Feb 2026 12:00:00 GMT",
+                "content-length": "900",
+                "content-type": "application/x-amz-json-1.1"
+            }
+        },
+        "logGroups": [
+            {
+                "arn": "arn:aws:logs:us-east-1:123456789012:log-group:/app/service-a:*",
+                "creationTime": 1700000000000,
+                "metricFilterCount": 0,
+                "logGroupName": "/app/service-a",
+                "retentionInDays": 30,
+                "storedBytes": 209715200
+            },
+            {
+                "arn": "arn:aws:logs:us-east-1:123456789012:log-group:/app/service-b:*",
+                "creationTime": 1700000000000,
+                "metricFilterCount": 0,
+                "logGroupName": "/app/service-b",
+                "storedBytes": 0
+            },
+            {
+                "arn": "arn:aws:logs:us-east-1:123456789012:log-group:/app/service-c:*",
+                "creationTime": 1700000000000,
+                "metricFilterCount": 0,
+                "logGroupName": "/app/service-c",
+                "retentionInDays": 7,
+                "storedBytes": 52428800
+            },
+            {
+                "arn": "arn:aws:logs:us-east-1:123456789012:log-group:/app/service-d:*",
+                "creationTime": 1700000000000,
+                "metricFilterCount": 0,
+                "logGroupName": "/app/service-d",
+                "storedBytes": 104857600
+            }
+        ]
+    }
+}
