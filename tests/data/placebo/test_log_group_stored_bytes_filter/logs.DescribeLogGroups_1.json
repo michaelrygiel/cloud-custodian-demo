@@ -1,0 +1,40 @@
+{
+    "status_code": 200,
+    "data": {
+        "ResponseMetadata": {
+            "HTTPStatusCode": 200,
+            "RequestId": "c3d4e5f6-3456-789a-bcde-f01234567890",
+            "HTTPHeaders": {
+                "x-amzn-requestid": "c3d4e5f6-3456-789a-bcde-f01234567890",
+                "date": "Mon, 10 Feb 2026 12:00:00 GMT",
+                "content-type": "application/x-amz-json-1.1"
+            }
+        },
+        "logGroups": [
+            {
+                "arn": "arn:aws:logs:us-east-1:123456789012:log-group:/aws/lambda/empty-group:*",
+                "creationTime": 1612137600000,
+                "metricFilterCount": 0,
+                "logGroupName": "/aws/lambda/empty-group",
+                "retentionInDays": 30,
+                "storedBytes": 0
+            },
+            {
+                "arn": "arn:aws:logs:us-east-1:123456789012:log-group:/aws/lambda/small-group:*",
+                "creationTime": 1612137600000,
+                "metricFilterCount": 0,
+                "logGroupName": "/aws/lambda/small-group",
+                "retentionInDays": 90,
+                "storedBytes": 1048576
+            },
+            {
+                "arn": "arn:aws:logs:us-east-1:123456789012:log-group:/aws/lambda/large-group:*",
+                "creationTime": 1612137600000,
+                "metricFilterCount": 0,
+                "logGroupName": "/aws/lambda/large-group",
+                "retentionInDays": 14,
+                "storedBytes": 209715200
+            }
+        ]
+    }
+}

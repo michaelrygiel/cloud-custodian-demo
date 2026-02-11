@@ -288,6 +288,88 @@ class LogGroupMetrics(MetricsFilter):
         return [{'Name': 'LogGroupName', 'Value': resource['logGroupName']}]
 
 
+@LogGroup.filter_registry.register('retention')
+class LogGroupRetention(ValueFilter):
+    """Filter log groups by their retention period in days.
+
+    The ``retentionInDays`` attribute is absent from log groups that have
+    no retention policy set (logs never expire). Use ``value: absent`` to
+    find those groups.
+
+    :example:
+
+    Find log groups with no retention set:
+
+    .. code-block:: yaml
+
+            policies:
+              - name: log-group-no-retention
+                resource: log-group
+                filters:
+                  - type: retention
+                    value: absent
+
+    Find log groups with retention less than 90 days:
+
+    .. code-block:: yaml
+
+            policies:
+              - name: log-group-short-retention
+                resource: log-group
+                filters:
+                  - type: retention
+                    op: less-than
+                    value: 90
+    """
+
+    schema = type_schema('retention', rinherit=ValueFilter.schema)
+    schema_alias = False
+
+    def __init__(self, data, manager=None):
+        if 'key' not in data:
+            data['key'] = 'retentionInDays'
+        super().__init__(data, manager)
+
+
+@LogGroup.filter_registry.register('stored-bytes')
+class LogGroupStoredBytes(ValueFilter):
+    """Filter log groups by their stored size in bytes.
+
+    :example:
+
+    Find log groups with stored data greater than 100MB:
+
+    .. code-block:: yaml
+
+            policies:
+              - name: log-group-large
+                resource: log-group
+                filters:
+                  - type: stored-bytes
+                    op: greater-than
+                    value: 104857600
+
+    Find log groups with no stored data:
+
+    .. code-block:: yaml
+
+            policies:
+              - name: log-group-empty
+                resource: log-group
+                filters:
+                  - type: stored-bytes
+                    value: 0
+    """
+
+    schema = type_schema('stored-bytes', rinherit=ValueFilter.schema)
+    schema_alias = False
+
+    def __init__(self, data, manager=None):
+        if 'key' not in data:
+            data['key'] = 'storedBytes'
+        super().__init__(data, manager)
+
+
 @resources.register('log-metric')
 class LogMetric(QueryResourceManager):
     class resource_type(TypeInfo):
