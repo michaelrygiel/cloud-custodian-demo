@@ -1,0 +1,10 @@
+{
+    "status_code": 200,
+    "data": {
+        "ResourceTagMappingList": [],
+        "ResponseMetadata": {
+            "HTTPStatusCode": 200,
+            "RequestId": "f6a7b8c9-6789-abcd-ef01-234567890123"
+        }
+    }
+}

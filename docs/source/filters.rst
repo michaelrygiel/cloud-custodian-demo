@@ -496,6 +496,82 @@ incomplete multipart uploads.
 Here the ``list-item`` filter ensures that we check a combination of multiple
 properties for each individual lifecycle rule.
 
+CloudWatch Log Group Filters
+-----------------------------
+
+Cloud Custodian provides dedicated filters for CloudWatch Log Group resources
+to filter by retention period and stored bytes. These are convenience filters
+that wrap the generic ``value`` filter with pre-configured keys.
+
+Retention Filter
+~~~~~~~~~~~~~~~~
+
+The ``retention`` filter selects log groups based on the ``retentionInDays``
+attribute. When no retention policy is configured on a log group, the
+``retentionInDays`` key is absent from the API response. Use ``value: absent``
+to find log groups without a retention policy.
+
+  .. code-block:: yaml
+
+    policies:
+      - name: log-group-no-retention
+        resource: aws.log-group
+        filters:
+          - type: retention
+            value: absent
+        actions:
+          - type: retention
+            days: 14
+
+      - name: log-group-high-retention
+        resource: aws.log-group
+        filters:
+          - type: retention
+            value: 90
+            op: gt
+
+Stored Bytes Filter
+~~~~~~~~~~~~~~~~~~~
+
+The ``stored-bytes`` filter selects log groups based on the ``storedBytes``
+attribute. Use this to find oversized log groups or empty ones.
+
+  .. code-block:: yaml
+
+    policies:
+      - name: log-group-over-100mb
+        resource: aws.log-group
+        filters:
+          - type: stored-bytes
+            value: 104857600
+            op: gt
+
+      - name: log-group-empty
+        resource: aws.log-group
+        filters:
+          - type: stored-bytes
+            value: 0
+            op: eq
+
+You can combine both filters to target log groups that have no retention
+policy and are storing a significant amount of data:
+
+  .. code-block:: yaml
+
+    policies:
+      - name: enforce-retention-on-large-groups
+        resource: aws.log-group
+        filters:
+          - type: retention
+            value: absent
+          - type: stored-bytes
+            value: 104857600
+            op: gt
+        actions:
+          - type: retention
+            days: 90
+
+
 Event Filter
 -------------
 

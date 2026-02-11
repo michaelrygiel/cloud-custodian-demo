@@ -281,6 +281,117 @@ class InsightRuleDelete(BaseAction):
                 RuleNames=[r['Name'] for r in resource_set])
 
 
+@LogGroup.filter_registry.register('retention')
+class LogGroupRetentionFilter(Filter):
+    """Filters CloudWatch log groups by their retention period.
+
+    This filter allows selecting log groups based on whether they have
+    a retention policy and what its value is. When no retention policy
+    is set, the ``retentionInDays`` key is absent from the resource
+    description. Use ``value: absent`` to find groups without a
+    retention policy.
+
+    :example:
+
+    Find log groups with no retention policy set:
+
+    .. code-block:: yaml
+
+            policies:
+              - name: log-group-no-retention
+                resource: log-group
+                filters:
+                  - type: retention
+                    value: absent
+
+    Find log groups with retention greater than 90 days:
+
+    .. code-block:: yaml
+
+            policies:
+              - name: log-group-high-retention
+                resource: log-group
+                filters:
+                  - type: retention
+                    value: 90
+                    op: gt
+
+    """
+
+    schema = type_schema(
+        'retention',
+        rinherit=ValueFilter.schema,
+    )
+    schema_alias = False
+    permissions = ()
+
+    def process(self, resources, event=None):
+        vf = ValueFilter(self.merge_data('retentionInDays'), self.manager)
+        vf.annotate = False
+        return vf.process(resources, event)
+
+    def merge_data(self, key):
+        data = dict(self.data)
+        data['type'] = 'value'
+        data['key'] = key
+        return data
+
+
+@LogGroup.filter_registry.register('stored-bytes')
+class LogGroupStoredBytesFilter(Filter):
+    """Filters CloudWatch log groups by stored bytes.
+
+    This filter selects log groups based on the ``storedBytes``
+    attribute, which represents the number of bytes stored in the
+    log group. Use this to find oversized log groups or empty ones.
+
+    :example:
+
+    Find log groups with more than 100 MB stored:
+
+    .. code-block:: yaml
+
+            policies:
+              - name: log-group-large-size
+                resource: log-group
+                filters:
+                  - type: stored-bytes
+                    value: 104857600
+                    op: gt
+
+    Find empty log groups:
+
+    .. code-block:: yaml
+
+            policies:
+              - name: log-group-empty
+                resource: log-group
+                filters:
+                  - type: stored-bytes
+                    value: 0
+                    op: eq
+
+    """
+
+    schema = type_schema(
+        'stored-bytes',
+        rinherit=ValueFilter.schema,
+    )
+    schema_alias = False
+    permissions = ()
+
+    def process(self, resources, event=None):
+        vf = ValueFilter(self.merge_data('storedBytes'), self.manager)
+        vf.annotate = False
+        return vf.process(resources, event)
+
+    def merge_data(self, key):
+        data = dict(self.data)
+        data['type'] = 'value'
+        data['key'] = key
+        return data
+
+
 @LogGroup.filter_registry.register('metrics')
 class LogGroupMetrics(MetricsFilter):
 

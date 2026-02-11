@@ -1,0 +1,46 @@
+{
+    "status_code": 200,
+    "data": {
+        "ResponseMetadata": {
+            "HTTPStatusCode": 200,
+            "RequestId": "a7b8c9d0-789a-bcde-f012-345678901234",
+            "HTTPHeaders": {
+                "x-amzn-requestid": "a7b8c9d0-789a-bcde-f012-345678901234",
+                "date": "Mon, 01 Jan 2024 00:00:00 GMT",
+                "content-type": "application/x-amz-json-1.1"
+            }
+        },
+        "logGroups": [
+            {
+                "arn": "arn:aws:logs:us-east-1:123456789012:log-group:/aws/lambda/func-a:*",
+                "creationTime": 1609459200000,
+                "metricFilterCount": 0,
+                "logGroupName": "/aws/lambda/func-a",
+                "retentionInDays": 90,
+                "storedBytes": 200000000
+            },
+            {
+                "arn": "arn:aws:logs:us-east-1:123456789012:log-group:/aws/lambda/func-b:*",
+                "creationTime": 1609459200000,
+                "metricFilterCount": 0,
+                "logGroupName": "/aws/lambda/func-b",
+                "storedBytes": 200000000
+            },
+            {
+                "arn": "arn:aws:logs:us-east-1:123456789012:log-group:/aws/lambda/func-c:*",
+                "creationTime": 1609459200000,
+                "metricFilterCount": 0,
+                "logGroupName": "/aws/lambda/func-c",
+                "storedBytes": 500
+            },
+            {
+                "arn": "arn:aws:logs:us-east-1:123456789012:log-group:/aws/lambda/func-d:*",
+                "creationTime": 1609459200000,
+                "metricFilterCount": 0,
+                "logGroupName": "/aws/lambda/func-d",
+                "retentionInDays": 30,
+                "storedBytes": 500
+            }
+        ]
+    }
+}
