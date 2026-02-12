@@ -1,0 +1,11 @@
+{
+    "status_code": 200,
+    "data": {
+        "ResponseMetadata": {
+            "HTTPStatusCode": 200,
+            "RequestId": "a1b2c3d4-0002-0002-0002-000000000002"
+        },
+        "PaginationToken": "",
+        "ResourceTagMappingList": []
+    }
+}

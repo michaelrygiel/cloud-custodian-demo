@@ -288,6 +288,75 @@ class LogGroupMetrics(MetricsFilter):
         return [{'Name': 'LogGroupName', 'Value': resource['logGroupName']}]
 
 
+@LogGroup.filter_registry.register('retention')
+class RetentionFilter(ValueFilter):
+    """Filter log groups by their retention period.
+
+    This filter allows selecting CloudWatch log groups based on their
+    ``retentionInDays`` attribute.  When no retention policy is configured
+    the attribute is absent from the describe response.
+
+    :example:
+
+    .. code-block:: yaml
+
+            policies:
+              - name: log-groups-no-retention
+                resource: log-group
+                filters:
+                  - type: retention
+                    value: absent
+
+              - name: log-groups-high-retention
+                resource: log-group
+                filters:
+                  - type: retention
+                    value: 90
+                    op: greater-than
+    """
+
+    schema = type_schema('retention', rinherit=ValueFilter.schema)
+    schema_alias = False
+
+    def __init__(self, data, manager=None):
+        data = dict(data)
+        data.setdefault('key', 'retentionInDays')
+        super().__init__(data, manager)
+
+
+@LogGroup.filter_registry.register('stored-bytes')
+class StoredBytesFilter(ValueFilter):
+    """Filter log groups by their stored size in bytes.
+
+    :example:
+
+    .. code-block:: yaml
+
+            policies:
+              - name: log-groups-with-data
+                resource: log-group
+                filters:
+                  - type: stored-bytes
+                    value: 0
+                    op: greater-than
+
+              - name: log-groups-over-100mb
+                resource: log-group
+                filters:
+                  - type: stored-bytes
+                    value: 104857600
+                    op: greater-than
+    """
+
+    schema = type_schema('stored-bytes', rinherit=ValueFilter.schema)
+    schema_alias = False
+
+    def __init__(self, data, manager=None):
+        data = dict(data)
+        data.setdefault('key', 'storedBytes')
+        super().__init__(data, manager)
+
+
 @resources.register('log-metric')
 class LogMetric(QueryResourceManager):
     class resource_type(TypeInfo):

@@ -492,6 +492,84 @@ class LogGroupTest(BaseTest):
         self.assertEqual(len(resources), 2)
         self.assertIn('c7n:MetricAlarms', resources[0])
 
+    def test_retention_filter_absent(self):
+        factory = self.replay_flight_data("test_log_group_retention_filter")
+        p = self.load_policy(
+            {
+                "name": "log-groups-no-retention",
+                "resource": "log-group",
+                "filters": [{"type": "retention", "value": "absent"}],
+            },
+            session_factory=factory,
+        )
+        resources = p.run()
+        self.assertEqual(len(resources), 1)
+        self.assertEqual(resources[0]["logGroupName"], "/aws/lambda/func-b")
+        self.assertNotIn("retentionInDays", resources[0])
+
+    def test_retention_filter_greater_than(self):
+        factory = self.replay_flight_data("test_log_group_retention_filter")
+        p = self.load_policy(
+            {
+                "name": "log-groups-high-retention",
+                "resource": "log-group",
+                "filters": [
+                    {
+                        "type": "retention",
+                        "value": 30,
+                        "op": "greater-than",
+                    }
+                ],
+            },
+            session_factory=factory,
+        )
+        resources = p.run()
+        self.assertEqual(len(resources), 1)
+        self.assertEqual(resources[0]["logGroupName"], "/aws/lambda/func-a")
+        self.assertEqual(resources[0]["retentionInDays"], 90)
+
+    def test_stored_bytes_filter_greater_than(self):
+        factory = self.replay_flight_data("test_log_group_stored_bytes_filter")
+        p = self.load_policy(
+            {
+                "name": "log-groups-over-100mb",
+                "resource": "log-group",
+                "filters": [
+                    {
+                        "type": "stored-bytes",
+                        "value": 104857600,
+                        "op": "greater-than",
+                    }
+                ],
+            },
+            session_factory=factory,
+        )
+        resources = p.run()
+        self.assertEqual(len(resources), 1)
+        self.assertEqual(resources[0]["logGroupName"], "/aws/lambda/func-a")
+        self.assertGreater(resources[0]["storedBytes"], 104857600)
+
+    def test_stored_bytes_filter_equal_zero(self):
+        factory = self.replay_flight_data("test_log_group_stored_bytes_filter")
+        p = self.load_policy(
+            {
+                "name": "log-groups-empty",
+                "resource": "log-group",
+                "filters": [
+                    {
+                        "type": "stored-bytes",
+                        "value": 0,
+                        "op": "equal",
+                    }
+                ],
+            },
+            session_factory=factory,
+        )
+        resources = p.run()
+        self.assertEqual(len(resources), 1)
+        self.assertEqual(resources[0]["logGroupName"], "/aws/lambda/func-b")
+        self.assertEqual(resources[0]["storedBytes"], 0)
+
 
 class DestinationTest(BaseTest):
 
