@@ -435,6 +435,68 @@ class LogGroupTest(BaseTest):
             results[0]['kmsKeyId'],
             'arn:aws:kms:us-west-2:644160558196:key/6f13fc53-8da0-46f2-9c69-c1f9fbf471d7')
 
+    def test_log_group_retention_filter(self):
+        session_factory = self.replay_flight_data('test_log_group_retention_filter')
+        p = self.load_policy(
+            {
+                "name": "log-group-no-retention",
+                "resource": "log-group",
+                "filters": [
+                    {"type": "value", "key": "retentionInDays", "value": "absent"}
+                ],
+            },
+            session_factory=session_factory,
+        )
+        resources = p.run()
+        self.assertEqual(len(resources), 2)
+        for r in resources:
+            self.assertNotIn("retentionInDays", r)
+
+    def test_log_group_retention_filter_days(self):
+        session_factory = self.replay_flight_data(
+            'test_log_group_retention_filter_days'
+        )
+        p = self.load_policy(
+            {
+                "name": "log-group-high-retention",
+                "resource": "log-group",
+                "filters": [
+                    {
+                        "type": "value",
+                        "key": "retentionInDays",
+                        "value": 30,
+                        "op": "greater-than",
+                    }
+                ],
+            },
+            session_factory=session_factory,
+        )
+        resources = p.run()
+        self.assertEqual(len(resources), 1)
+        self.assertEqual(resources[0]["retentionInDays"], 90)
+
+    def test_log_group_size_filter(self):
+        session_factory = self.replay_flight_data('test_log_group_size_filter')
+        p = self.load_policy(
+            {
+                "name": "log-group-large-size",
+                "resource": "log-group",
+                "filters": [
+                    {
+                        "type": "value",
+                        "key": "storedBytes",
+                        "value": 104857600,
+                        "op": "greater-than",
+                    }
+                ],
+            },
+            session_factory=session_factory,
+        )
+        resources = p.run()
+        self.assertEqual(len(resources), 2)
+        for r in resources:
+            self.assertGreater(r["storedBytes"], 104857600)
+
     def test_metrics(self):
         session_factory = self.replay_flight_data('test_log_group_metric')
         p = self.load_policy(

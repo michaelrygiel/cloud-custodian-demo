@@ -170,6 +170,58 @@ class CompositeAlarmDelete(BaseAction):
 
 @resources.register('log-group')
 class LogGroup(QueryResourceManager):
+    """Resource manager for CloudWatch Log Groups.
+
+    The ``retentionInDays`` and ``storedBytes`` attributes are returned
+    directly by the ``describe_log_groups`` API and can be used with the
+    generic ``value`` filter.  ``retentionInDays`` is **absent** when no
+    retention policy is configured (i.e. logs never expire).
+
+    :example:
+
+    Find log groups with no retention policy configured:
+
+    .. code-block:: yaml
+
+            policies:
+              - name: log-group-no-retention
+                resource: log-group
+                filters:
+                  - type: value
+                    key: retentionInDays
+                    value: absent
+
+    :example:
+
+    Find log groups with retention greater than 90 days:
+
+    .. code-block:: yaml
+
+            policies:
+              - name: log-group-high-retention
+                resource: log-group
+                filters:
+                  - type: value
+                    key: retentionInDays
+                    value: 90
+                    op: greater-than
+
+    :example:
+
+    Find log groups larger than 100 MB:
+
+    .. code-block:: yaml
+
+            policies:
+              - name: log-group-large-size
+                resource: log-group
+                filters:
+                  - type: value
+                    key: storedBytes
+                    value: 104857600
+                    op: greater-than
+    """
+
     class resource_type(TypeInfo):
         service = 'logs'
         arn_type = 'log-group'
