@@ -1,0 +1,38 @@
+{
+    "status_code": 200,
+    "data": {
+        "logGroups": [
+            {
+                "logGroupName": "/aws/lambda/has-retention-small",
+                "creationTime": 1628616564122,
+                "retentionInDays": 14,
+                "metricFilterCount": 0,
+                "arn": "arn:aws:logs:us-east-1:644160558196:log-group:/aws/lambda/has-retention-small:*",
+                "storedBytes": 1024
+            },
+            {
+                "logGroupName": "/aws/lambda/no-retention-large",
+                "creationTime": 1690463681871,
+                "metricFilterCount": 0,
+                "arn": "arn:aws:logs:us-east-1:644160558196:log-group:/aws/lambda/no-retention-large:*",
+                "storedBytes": 524288000
+            },
+            {
+                "logGroupName": "/aws/lambda/no-retention-empty",
+                "creationTime": 1693153186887,
+                "metricFilterCount": 0,
+                "arn": "arn:aws:logs:us-east-1:644160558196:log-group:/aws/lambda/no-retention-empty:*",
+                "storedBytes": 0
+            },
+            {
+                "logGroupName": "/aws/lambda/has-retention-large",
+                "creationTime": 1693153186866,
+                "retentionInDays": 90,
+                "metricFilterCount": 0,
+                "arn": "arn:aws:logs:us-east-1:644160558196:log-group:/aws/lambda/has-retention-large:*",
+                "storedBytes": 524288000
+            }
+        ],
+        "ResponseMetadata": {}
+    }
+}

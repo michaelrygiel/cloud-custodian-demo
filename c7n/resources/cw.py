@@ -170,6 +170,76 @@ class CompositeAlarmDelete(BaseAction):
 
 @resources.register('log-group')
 class LogGroup(QueryResourceManager):
+    """Resource manager for CloudWatch Log Groups.
+
+    The ``describe_log_groups`` API returns ``storedBytes`` (always present)
+    and ``retentionInDays`` (present only when a retention policy is set).
+    Use the generic ``value`` filter to select log groups by these fields.
+
+    :example:
+
+    Find log groups with no retention policy set:
+
+    .. code-block:: yaml
+
+            policies:
+              - name: log-group-no-retention
+                resource: aws.log-group
+                filters:
+                  - type: value
+                    key: retentionInDays
+                    value: absent
+
+    :example:
+
+    Find log groups with retention less than 90 days:
+
+    .. code-block:: yaml
+
+            policies:
+              - name: log-group-short-retention
+                resource: aws.log-group
+                filters:
+                  - type: value
+                    key: retentionInDays
+                    op: less-than
+                    value: 90
+
+    :example:
+
+    Find log groups with stored data above 100 MB:
+
+    .. code-block:: yaml
+
+            policies:
+              - name: log-group-large-size
+                resource: aws.log-group
+                filters:
+                  - type: value
+                    key: storedBytes
+                    op: greater-than
+                    value: 104857600
+
+    :example:
+
+    Find log groups with no retention policy and stored data above 100 MB:
+
+    .. code-block:: yaml
+
+            policies:
+              - name: log-group-no-retention-with-size
+                resource: aws.log-group
+                filters:
+                  - and:
+                    - type: value
+                      key: retentionInDays
+                      value: absent
+                    - type: value
+                      key: storedBytes
+                      op: greater-than
+                      value: 104857600
+    """
+
     class resource_type(TypeInfo):
         service = 'logs'
         arn_type = 'log-group'
