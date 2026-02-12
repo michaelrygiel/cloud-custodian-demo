@@ -1,0 +1,42 @@
+{
+    "status_code": 200,
+    "data": {
+        "logGroups": [
+            {
+                "logGroupName": "/aws/lambda/size-zero",
+                "creationTime": 1548368507441,
+                "metricFilterCount": 0,
+                "arn": "arn:aws:logs:us-east-1:644160558196:log-group:/aws/lambda/size-zero:*",
+                "storedBytes": 0,
+                "retentionInDays": 30
+            },
+            {
+                "logGroupName": "/aws/lambda/size-500kb",
+                "creationTime": 1548368507442,
+                "metricFilterCount": 0,
+                "arn": "arn:aws:logs:us-east-1:644160558196:log-group:/aws/lambda/size-500kb:*",
+                "storedBytes": 500000,
+                "retentionInDays": 30
+            },
+            {
+                "logGroupName": "/aws/lambda/size-200mb",
+                "creationTime": 1548368507443,
+                "metricFilterCount": 0,
+                "arn": "arn:aws:logs:us-east-1:644160558196:log-group:/aws/lambda/size-200mb:*",
+                "storedBytes": 200000000,
+                "retentionInDays": 30
+            }
+        ],
+        "ResponseMetadata": {
+            "RequestId": "test-size-filter-request-id",
+            "HTTPStatusCode": 200,
+            "HTTPHeaders": {
+                "x-amzn-requestid": "test-size-filter-request-id",
+                "content-type": "application/x-amz-json-1.1",
+                "content-length": "500",
+                "date": "Tue, 18 Jun 2019 18:33:02 GMT"
+            },
+            "RetryAttempts": 0
+        }
+    }
+}
