@@ -5,7 +5,13 @@ import logging
 import json
 import os
 
-from c7n.mu import CloudWatchEventSource, LambdaFunction, LambdaManager, PythonPackageArchive
+from c7n.mu import (
+    CloudWatchEventSource,
+    EventBridgeScheduleSource,
+    LambdaFunction,
+    LambdaManager,
+    PythonPackageArchive,
+)
 
 
 log = logging.getLogger("custodian-mailer")
@@ -74,6 +80,27 @@ def get_archive(config):
     return archive
 
 
+def _get_event_source(config, session_factory):
+    schedule = config.get("lambda_schedule", "rate(5 minutes)")
+    if config.get("lambda_schedule_type") == "scheduler":
+        event_data = {
+            "type": "schedule",
+            "schedule": schedule,
+            "scheduler-role": config["scheduler_role"],
+        }
+        if config.get("scheduler_group_name"):
+            event_data["group-name"] = config["scheduler_group_name"]
+        if config.get("scheduler_timezone"):
+            event_data["timezone"] = config["scheduler_timezone"]
+        if config.get("scheduler_flexible_time_window"):
+            event_data["flexible-time-window"] = config["scheduler_flexible_time_window"]
+        return EventBridgeScheduleSource(event_data, session_factory)
+    return CloudWatchEventSource(
+        {"type": "periodic", "schedule": schedule},
+        session_factory,
+    )
+
+
 def provision(config, session_factory):
     func_config = dict(
         name=config.get("lambda_name", "cloud-custodian-mailer"),
@@ -87,12 +114,7 @@ def provision(config, session_factory):
         subnets=config["subnets"],
         security_groups=config["security_groups"],
         dead_letter_config=config.get("dead_letter_config", {}),
-        events=[
-            CloudWatchEventSource(
-                {"type": "periodic", "schedule": config.get("lambda_schedule", "rate(5 minutes)")},
-                session_factory,
-            )
-        ],
+        events=[_get_event_source(config, session_factory)],
     )
 
     archive = get_archive(config)

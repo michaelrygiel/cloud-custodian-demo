@@ -115,8 +115,15 @@ Refer to `AWS execution modes documentation
 <https://cloudcustodian.io/docs/aws/resources/aws-modes.html#ec2-instance-state>`_
 for a list of configurable options. 
 
-Periodic Function
-+++++++++++++++++
+Periodic Function (Deprecated)
+++++++++++++++++++++++++++++++
+
+.. deprecated::
+   The ``periodic`` mode uses EventBridge Rules which have a low regional quota
+   (300 default, 2000 requestable). Use ``schedule`` mode instead, which uses
+   EventBridge Scheduler with a 1M schedules per account quota, DST support,
+   and flexible time windows. See `EventBridge Scheduler documentation
+   <https://docs.aws.amazon.com/scheduler/latest/UserGuide/what-is-scheduler.html>`_.
 
 We support both rate per unit time and cron expressions, per `scheduler syntax
 <http://docs.aws.amazon.com/AmazonCloudWatch/latest/events/ScheduledEvents.html>`_.
@@ -139,25 +146,39 @@ substituted so a policy can be used across accounts.
          schedule: "rate(1 day)"
          role: arn:aws:iam::{account_id}:role/some-role
 
-EventBridge Scheduler Function
-++++++++++++++++++++++++++++++
+EventBridge Scheduler Function (Recommended)
++++++++++++++++++++++++++++++++++++++++++++++
 
-We also support rate based, cron based and one time schedules, per `Schedule types on
+The ``schedule`` mode is the recommended way to run policies on a schedule. It uses
+`Amazon EventBridge Scheduler <https://aws.amazon.com/blogs/compute/introducing-amazon-eventbridge-scheduler/>`_
+which provides significant advantages over EventBridge Rules:
+
+- **Higher quota**: 1M schedules per account vs 300 (default) / 2000 (requestable) for Rules
+- **DST support**: Timezone-aware scheduling with the ``timezone`` property
+- **Flexible time windows**: Spread invocations using ``flexible-time-window``
+- **One-time schedules**: Support for ``at()`` expressions
+- **No event bus required**: Schedules invoke targets directly
+
+We support rate based, cron based and one time schedules, per `Schedule types on
 EventBridge Scheduler
 <https://docs.aws.amazon.com/scheduler/latest/UserGuide/schedule-types.html>`_.
-This includes support for `start-date`, `end-date` which should be ISO 8601 formatted
-strings compatible with Python's `datetime.datetime.fromisoformat
-<https://docs.python.org/3/library/datetime.html#datetime.datetime.fromisoformat>`_
-method, and `timezone` which should be a string from the `IANA Timezone Database <https://www.iana.org/time-zones>`_
-(defaults to `Etc/UTC`).
+This includes support for ``start-date``, ``end-date`` which should be ISO 8601 formatted
+strings compatible with Python's ``datetime.datetime.fromisoformat``
+method, and ``timezone`` which should be a string from the `IANA Timezone Database <https://www.iana.org/time-zones>`_
+(defaults to ``Etc/UTC``).
 
 EventBridge Scheduler requires an execution role to invoke the policy Lambda function per
 `Set up the execution role <https://docs.aws.amazon.com/scheduler/latest/UserGuide/setting-up.html#setting-up-execution-role>`_.
-The role ARN must be included in the mode block using the `scheduler-role` property.
+The role ARN must be included in the mode block using the ``scheduler-role`` property
+(required).
 
-Schedules can also be placed into a schedule group with the `group-name` property.
+Schedules can also be placed into a schedule group with the ``group-name`` property.
 The group must already exist in EventBridge Scheduler. EventBridge Scheduler schedules do
 not support tagging, but groups do.
+
+A ``flexible-time-window`` can be configured to spread schedule invocations within a window.
+Set ``Mode`` to ``FLEXIBLE`` and ``MaximumWindowInMinutes`` (1-1440) to enable this feature.
+Defaults to ``{"Mode": "OFF"}``.
 
 .. code-block:: yaml
 
@@ -172,19 +193,34 @@ not support tagging, but groups do.
          timezone: Asia/Seoul
          group-name: MySchedGroup
          start-date: "2024-04-04T00:05:23"
+         flexible-time-window:
+           Mode: FLEXIBLE
+           MaximumWindowInMinutes: 15
+
+Migrating from ``periodic`` to ``schedule``
+==========================================
+
+To migrate an existing ``periodic`` policy to ``schedule`` mode:
+
+1. Create an IAM role for EventBridge Scheduler with ``lambda:InvokeFunction`` permission
+   on the policy Lambda function.
+2. Change the mode ``type`` from ``periodic`` to ``schedule``.
+3. Add the ``scheduler-role`` property with the IAM role ARN.
+4. Optionally add ``timezone``, ``group-name``, ``start-date``, ``end-date``, or
+   ``flexible-time-window`` properties.
 
 Note:
 
-When switching from `periodic` mode to `schedule` mode for a policy that is already deployed,
-the `custodian run` command will not remove the old EventBridge Rule. The same is true when
-switching from `schedule` to `periodic`. The `custodian run` command cannot know what used to
+When switching from ``periodic`` mode to ``schedule`` mode for a policy that is already deployed,
+the ``custodian run`` command will not remove the old EventBridge Rule. The same is true when
+switching from ``schedule`` to ``periodic``. The ``custodian run`` command cannot know what used to
 be in a policy file, only what is there now.
 
-Instead of deleting rules and schedules manually, `tools/ops/mugc.py` deletes any function in
+Instead of deleting rules and schedules manually, ``tools/ops/mugc.py`` deletes any function in
 an AWS account that doesn't exist in a set of policy files, including rules and schedules.
-Comment out the policy in your policy file and run `mugc.py`. This will delete the existing policy
+Comment out the policy in your policy file and run ``mugc.py``. This will delete the existing policy
 Lambda function as well as any rules or schedules. Then remove the comments and redeploy with
-`custodian run` as normal.
+``custodian run`` as normal.
 
 Event Pattern Filtering
 +++++++++++++++++++++++

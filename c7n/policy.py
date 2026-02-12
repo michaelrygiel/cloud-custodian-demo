@@ -594,12 +594,24 @@ class PeriodicMode(LambdaMode, PullMode):
     """A policy that runs in pull mode within lambda.
 
     Runs Custodian in AWS lambda at user defined cron interval using EventBridge rules.
+
+    .. deprecated::
+        Use ``schedule`` mode instead, which uses EventBridge Scheduler
+        and does not count against the EventBridge Rules regional quota.
     """
 
     POLICY_METRICS = ('ResourceCount', 'ResourceTime', 'ActionTime')
 
     schema = utils.type_schema(
         'periodic', schedule={'type': 'string'}, rinherit=LambdaMode.schema)
+
+    deprecations = (
+        deprecated.action(
+            'use mode type "schedule" instead, which uses EventBridge Scheduler',
+            removed_after='2026-09-01',
+            link='https://docs.aws.amazon.com/scheduler/latest/UserGuide/what-is-scheduler.html',
+        ),
+    )
 
     def run(self, event, lambda_context):
         return PullMode.run(self)
@@ -621,9 +633,39 @@ class ScheduleMode(LambdaMode, PullMode):
         **{'start-date': {'type': 'string'},
            'end-date': {'type': 'string'},
            'scheduler-role': {'type': 'string'},
-           'group-name': {'type': 'string'}},
-        required=['schedule'],
+           'group-name': {'type': 'string'},
+           'flexible-time-window': {
+               'type': 'object',
+               'additionalProperties': False,
+               'properties': {
+                   'Mode': {'type': 'string', 'enum': ['OFF', 'FLEXIBLE']},
+                   'MaximumWindowInMinutes': {'type': 'integer', 'minimum': 1,
+                                              'maximum': 1440},
+               },
+               'required': ['Mode'],
+           }},
+        required=['schedule', 'scheduler-role'],
         rinherit=LambdaMode.schema)
+
+    def validate(self):
+        super().validate()
+        mode = self.policy.data['mode']
+        start_date = mode.get('start-date')
+        end_date = mode.get('end-date')
+        if start_date:
+            try:
+                parser.parse(start_date)
+            except (ValueError, TypeError):
+                raise PolicyValidationError(
+                    f"Invalid start-date format: {start_date}. "
+                    "Use ISO 8601 format (e.g. 2024-04-04T00:05:23).")
+        if end_date:
+            try:
+                parser.parse(end_date)
+            except (ValueError, TypeError):
+                raise PolicyValidationError(
+                    f"Invalid end-date format: {end_date}. "
+                    "Use ISO 8601 format (e.g. 2024-04-04T00:05:23).")
 
     def run(self, event, lambda_context):
         return PullMode.run(self)

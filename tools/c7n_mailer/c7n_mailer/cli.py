@@ -60,6 +60,19 @@ CONFIG_SCHEMA = {
         "lambda_description": {"type": "string"},
         "lambda_tags": {"type": "object"},
         "lambda_schedule": {"type": "string"},
+        "lambda_schedule_type": {"type": "string", "enum": ["periodic", "scheduler"]},
+        "scheduler_role": {"type": "string"},
+        "scheduler_group_name": {"type": "string"},
+        "scheduler_timezone": {"type": "string"},
+        "scheduler_flexible_time_window": {
+            "type": "object",
+            "additionalProperties": False,
+            "properties": {
+                "Mode": {"type": "string", "enum": ["OFF", "FLEXIBLE"]},
+                "MaximumWindowInMinutes": {"type": "integer", "minimum": 1, "maximum": 1440},
+            },
+            "required": ["Mode"],
+        },
         # Azure Function Config
         "function_properties": {
             "type": "object",

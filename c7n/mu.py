@@ -1300,7 +1300,8 @@ class EventBridgeScheduleSource(AWSEventBase):
         Name is already implied.
         """
         for k in ['State', 'StartDate', 'EndDate', 'ScheduleExpression',
-                  'ScheduleExpressionTimezone', 'Description', 'GroupName']:
+                  'ScheduleExpressionTimezone', 'Description', 'GroupName',
+                  'FlexibleTimeWindow']:
             if src.get(k) != tgt.get(k):
                 return True
 
@@ -1317,11 +1318,12 @@ class EventBridgeScheduleSource(AWSEventBase):
     def add(self, func, existing):
         func_arn = normalize_arn(func.arn)
 
+        ftw = self.data.get('flexible-time-window', {'Mode': 'OFF'})
         params = dict(
             Name=func.event_name,
             Description=func.description,
             State='ENABLED',
-            FlexibleTimeWindow={'Mode': 'OFF'},
+            FlexibleTimeWindow=ftw,
             ScheduleExpression=self.data.get('schedule'),
             ScheduleExpressionTimezone=self.data.get('timezone', 'Etc/UTC'),
             GroupName=self.data.get('group-name', 'default'),
@@ -1330,6 +1332,15 @@ class EventBridgeScheduleSource(AWSEventBase):
                 'RoleArn': self.data.get('scheduler-role')
             }
         )
+
+        start_date = self.data.get('start-date')
+        end_date = self.data.get('end-date')
+        if start_date:
+            from dateutil import parser as date_parser
+            params['StartDate'] = date_parser.parse(start_date)
+        if end_date:
+            from dateutil import parser as date_parser
+            params['EndDate'] = date_parser.parse(end_date)
 
         schedule = self.get(func.event_name, params['GroupName'])
 
