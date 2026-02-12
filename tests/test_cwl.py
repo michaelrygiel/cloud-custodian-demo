@@ -466,6 +466,110 @@ class LogGroupTest(BaseTest):
         resources = p.run()
         self.assertEqual(len(resources), 1)
 
+    def test_retention_filter(self):
+        factory = self.replay_flight_data("test_log_group_retention_filter")
+        p = self.load_policy(
+            {
+                "name": "log-group-retention-filter",
+                "resource": "log-group",
+                "filters": [
+                    {
+                        "type": "value",
+                        "key": "retentionInDays",
+                        "value": 90,
+                        "op": "greater-than",
+                    }
+                ],
+            },
+            session_factory=factory,
+        )
+        resources = p.run()
+        self.assertEqual(len(resources), 1)
+        self.assertEqual(
+            resources[0]["logGroupName"], "/aws/lambda/long-retention"
+        )
+        self.assertEqual(resources[0]["retentionInDays"], 365)
+
+    def test_no_retention_filter(self):
+        factory = self.replay_flight_data("test_log_group_no_retention_filter")
+        p = self.load_policy(
+            {
+                "name": "log-group-no-retention",
+                "resource": "log-group",
+                "filters": [
+                    {
+                        "type": "value",
+                        "key": "retentionInDays",
+                        "value": "absent",
+                    }
+                ],
+            },
+            session_factory=factory,
+        )
+        resources = p.run()
+        self.assertEqual(len(resources), 2)
+        names = {r["logGroupName"] for r in resources}
+        self.assertEqual(
+            names,
+            {"/aws/lambda/no-retention-a", "/aws/lambda/no-retention-b"},
+        )
+
+    def test_size_filter(self):
+        factory = self.replay_flight_data("test_log_group_size_filter")
+        p = self.load_policy(
+            {
+                "name": "log-group-size-filter",
+                "resource": "log-group",
+                "filters": [
+                    {
+                        "type": "value",
+                        "key": "storedBytes",
+                        "value": 104857600,
+                        "op": "greater-than",
+                    }
+                ],
+            },
+            session_factory=factory,
+        )
+        resources = p.run()
+        self.assertEqual(len(resources), 1)
+        self.assertEqual(
+            resources[0]["logGroupName"], "/aws/lambda/large-group"
+        )
+        self.assertGreater(resources[0]["storedBytes"], 104857600)
+
+    def test_no_retention_and_size_filter(self):
+        factory = self.replay_flight_data(
+            "test_log_group_retention_and_size_filter"
+        )
+        p = self.load_policy(
+            {
+                "name": "log-group-no-retention-large",
+                "resource": "log-group",
+                "filters": [
+                    {
+                        "type": "value",
+                        "key": "retentionInDays",
+                        "value": "absent",
+                    },
+                    {
+                        "type": "value",
+                        "key": "storedBytes",
+                        "value": 104857600,
+                        "op": "greater-than",
+                    },
+                ],
+            },
+            session_factory=factory,
+        )
+        resources = p.run()
+        self.assertEqual(len(resources), 1)
+        self.assertEqual(
+            resources[0]["logGroupName"], "/aws/lambda/no-retention-large"
+        )
+        self.assertNotIn("retentionInDays", resources[0])
+        self.assertGreater(resources[0]["storedBytes"], 104857600)
+
     def test_log_metric_filter_alarm(self):
         session_factory = self.replay_flight_data('test_log_group_log_metric_filter_alarm')
         p = self.load_policy(

@@ -383,6 +383,38 @@ class Retention(BaseAction):
                 actions:
                   - type: retention
                     days: 200
+
+    The ``retentionInDays`` and ``storedBytes`` attributes from the
+    log group description can be used with the ``value`` filter to
+    select groups before applying this action.  ``retentionInDays``
+    is absent when no retention policy has been configured.
+
+    .. code-block:: yaml
+
+            policies:
+              - name: set-default-retention-on-unset-groups
+                resource: log-group
+                filters:
+                  - type: value
+                    key: retentionInDays
+                    value: absent
+                actions:
+                  - type: retention
+                    days: 90
+
+              - name: set-retention-on-large-groups
+                resource: log-group
+                filters:
+                  - type: value
+                    key: retentionInDays
+                    value: absent
+                  - type: value
+                    key: storedBytes
+                    value: 104857600
+                    op: greater-than
+                actions:
+                  - type: retention
+                    days: 90
     """
 
     schema = type_schema('retention', days={'type': 'integer'})
