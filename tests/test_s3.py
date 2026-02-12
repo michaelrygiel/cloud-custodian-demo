@@ -124,6 +124,53 @@ def test_s3_assembly_detect_denied(test):
         'Logging', 'Notification', 'Lifecycle']
 
 
+def test_s3_assembly_illegal_location_constraint(test):
+    policy = test.load_policy(
+        {'name': 's3-test',
+         'resource': 's3',
+         'query': [{'augment-keys': 'none'}]},
+        config={'region': 'af-south-1'},
+    )
+    assembly = s3.BucketAssembly(policy.resource_manager)
+    assembly.session = mock.MagicMock()
+    assembly.session_lock = mock.MagicMock()
+    assembly.default_region = 'af-south-1'
+
+    wrong_region_client = mock.MagicMock()
+    wrong_region_client.meta.region_name = 'af-south-1'
+    wrong_region_client.get_bucket_location.return_value = {
+        'LocationConstraint': 'me-south-1',
+    }
+    wrong_region_client.get_bucket_tagging.side_effect = ClientError(
+        {'Error': {
+            'Code': 'IllegalLocationConstraintException',
+            'Message': (
+                'The me-south-1 location constraint is incompatible '
+                'for the region specific endpoint this request was sent to.'
+            ),
+        }},
+        'GetBucketTagging',
+    )
+
+    correct_region_client = mock.MagicMock()
+    correct_region_client.meta.region_name = 'me-south-1'
+    correct_region_client.get_bucket_tagging.return_value = {
+        'TagSet': [{'Key': 'env', 'Value': 'prod'}],
+    }
+
+    assembly.region_clients = {
+        'af-south-1': wrong_region_client,
+        'me-south-1': correct_region_client,
+    }
+    assembly.augment_fields = {'Location', 'Tags'}
+
+    bucket = {'Name': 'test-bucket'}
+    result = assembly.assemble(bucket)
+
+    assert result['Tags'] == [{'Key': 'env', 'Value': 'prod'}]
+    assert result['Location'] == {'LocationConstraint': 'me-south-1'}
+
+
 def test_s3_express(test):
     session_factory = test.replay_flight_data('test_s3_express')
     p = test.load_policy(

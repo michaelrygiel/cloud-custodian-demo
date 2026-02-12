@@ -618,13 +618,8 @@ class BucketAssembly:
                 code = e.response['Error']['Code']
                 if code.startswith("NoSuch") or "NotFound" in code:
                     value = default
-                elif code == 'PermanentRedirect':  # pragma: no cover
-                    # (09/2025)- its not clear how we get here given a client region switch post
-                    # location detection.
-                    #
-                    # change client region
+                elif code in ('PermanentRedirect', 'IllegalLocationConstraintException'):
                     client = self.get_client(get_region(bucket))
-                    # requeue now that we have correct region
                     augments.append((method_name, key, default, select))
                     continue
                 else:
