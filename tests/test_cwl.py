@@ -492,6 +492,98 @@ class LogGroupTest(BaseTest):
         self.assertEqual(len(resources), 2)
         self.assertIn('c7n:MetricAlarms', resources[0])
 
+    def test_stored_bytes_filter(self):
+        factory = self.replay_flight_data("test_log_group_stored_bytes_filter")
+        p = self.load_policy(
+            {
+                "name": "large-log-groups",
+                "resource": "log-group",
+                "filters": [
+                    {
+                        "type": "value",
+                        "key": "storedBytes",
+                        "value": 104857600,
+                        "op": "greater-than",
+                    }
+                ],
+            },
+            session_factory=factory,
+        )
+        resources = p.run()
+        self.assertEqual(len(resources), 1)
+        self.assertEqual(resources[0]["logGroupName"], "app-log-group-large")
+        self.assertEqual(resources[0]["storedBytes"], 209715200)
+
+    def test_retention_absent_filter(self):
+        factory = self.replay_flight_data("test_log_group_retention_absent_filter")
+        p = self.load_policy(
+            {
+                "name": "no-retention-groups",
+                "resource": "log-group",
+                "filters": [
+                    {
+                        "type": "value",
+                        "key": "retentionInDays",
+                        "value": "absent",
+                    }
+                ],
+            },
+            session_factory=factory,
+        )
+        resources = p.run()
+        self.assertEqual(len(resources), 1)
+        self.assertEqual(resources[0]["logGroupName"], "app-no-retention")
+        self.assertIsNone(resources[0]["retentionInDays"])
+
+    def test_retention_present_filter(self):
+        factory = self.replay_flight_data("test_log_group_retention_present_filter")
+        p = self.load_policy(
+            {
+                "name": "has-retention-groups",
+                "resource": "log-group",
+                "filters": [
+                    {
+                        "type": "value",
+                        "key": "retentionInDays",
+                        "value": "present",
+                    }
+                ],
+            },
+            session_factory=factory,
+        )
+        resources = p.run()
+        self.assertEqual(len(resources), 1)
+        self.assertEqual(resources[0]["logGroupName"], "app-with-retention")
+        self.assertEqual(resources[0]["retentionInDays"], 90)
+
+    def test_size_and_no_retention_filter(self):
+        factory = self.replay_flight_data("test_log_group_size_and_no_retention")
+        p = self.load_policy(
+            {
+                "name": "large-no-retention",
+                "resource": "log-group",
+                "filters": [
+                    {
+                        "type": "value",
+                        "key": "storedBytes",
+                        "value": 104857600,
+                        "op": "greater-than",
+                    },
+                    {
+                        "type": "value",
+                        "key": "retentionInDays",
+                        "value": "absent",
+                    },
+                ],
+            },
+            session_factory=factory,
+        )
+        resources = p.run()
+        self.assertEqual(len(resources), 1)
+        self.assertEqual(resources[0]["logGroupName"], "app-large-no-retention")
+        self.assertIsNone(resources[0]["retentionInDays"])
+        self.assertGreater(resources[0]["storedBytes"], 104857600)
+
 
 class DestinationTest(BaseTest):
 

@@ -184,7 +184,12 @@ class LogGroup(QueryResourceManager):
         cfn_type = 'AWS::Logs::LogGroup'
         permissions_augment = ("logs:ListTagsForResource",)
 
-    augment = universal_augment
+    def augment(self, resources):
+        resources = universal_augment(self, resources)
+        for r in resources:
+            r.setdefault('storedBytes', 0)
+            r.setdefault('retentionInDays', None)
+        return resources
 
     def get_arns(self, resources):
         # log group arn in resource describe has ':*' suffix, not all

@@ -1,0 +1,32 @@
+{
+    "status_code": 200,
+    "data": {
+        "logGroups": [
+            {
+                "logGroupName": "app-log-group-large",
+                "creationTime": 1598337789561,
+                "metricFilterCount": 0,
+                "arn": "arn:aws:logs:us-east-1:644160558196:log-group:app-log-group-large:*",
+                "storedBytes": 209715200,
+                "retentionInDays": 90
+            },
+            {
+                "logGroupName": "app-log-group-small",
+                "creationTime": 1598337789562,
+                "metricFilterCount": 0,
+                "arn": "arn:aws:logs:us-east-1:644160558196:log-group:app-log-group-small:*",
+                "storedBytes": 1024,
+                "retentionInDays": 30
+            },
+            {
+                "logGroupName": "app-log-group-empty",
+                "creationTime": 1598337789563,
+                "metricFilterCount": 0,
+                "arn": "arn:aws:logs:us-east-1:644160558196:log-group:app-log-group-empty:*",
+                "storedBytes": 0,
+                "retentionInDays": 14
+            }
+        ],
+        "ResponseMetadata": {}
+    }
+}

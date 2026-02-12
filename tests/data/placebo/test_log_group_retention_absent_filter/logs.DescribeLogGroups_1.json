@@ -1,0 +1,23 @@
+{
+    "status_code": 200,
+    "data": {
+        "logGroups": [
+            {
+                "logGroupName": "app-no-retention",
+                "creationTime": 1598337789561,
+                "metricFilterCount": 0,
+                "arn": "arn:aws:logs:us-east-1:644160558196:log-group:app-no-retention:*",
+                "storedBytes": 5000
+            },
+            {
+                "logGroupName": "app-with-retention",
+                "creationTime": 1598337789562,
+                "metricFilterCount": 0,
+                "arn": "arn:aws:logs:us-east-1:644160558196:log-group:app-with-retention:*",
+                "storedBytes": 3000,
+                "retentionInDays": 90
+            }
+        ],
+        "ResponseMetadata": {}
+    }
+}
