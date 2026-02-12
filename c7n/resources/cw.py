@@ -288,6 +288,108 @@ class LogGroupMetrics(MetricsFilter):
         return [{'Name': 'LogGroupName', 'Value': resource['logGroupName']}]
 
 
+STORED_BYTES_UNIT_MAP = {
+    'b': 1,
+    'kb': 1024,
+    'mb': 1024 ** 2,
+    'gb': 1024 ** 3,
+}
+
+
+@LogGroup.filter_registry.register('retention-days')
+class LogGroupRetentionFilter(ValueFilter):
+    """Filter log groups by their retention period in days.
+
+    Supports filtering for log groups with no retention set (absent),
+    or comparing the retention value using standard operators.
+
+    :example:
+
+    .. code-block:: yaml
+
+            policies:
+              - name: log-groups-no-retention
+                resource: aws.log-group
+                filters:
+                  - type: retention-days
+                    value: absent
+
+              - name: log-groups-retention-too-long
+                resource: aws.log-group
+                filters:
+                  - type: retention-days
+                    op: gt
+                    value: 365
+    """
+
+    schema = type_schema(
+        'retention-days', rinherit=ValueFilter.schema)
+    schema_alias = False
+
+    def __init__(self, data, manager=None):
+        super().__init__(data, manager)
+        self.data['key'] = 'retentionInDays'
+
+    def get_permissions(self):
+        return ('logs:DescribeLogGroups',)
+
+
+@LogGroup.filter_registry.register('stored-bytes')
+class LogGroupStoredBytesFilter(ValueFilter):
+    """Filter log groups by their stored size in bytes.
+
+    Supports an optional ``unit`` parameter to specify the threshold
+    in human-friendly units (B, KB, MB, GB). When ``unit`` is given,
+    the ``value`` is converted to bytes before comparison.
+
+    :example:
+
+    .. code-block:: yaml
+
+            policies:
+              - name: log-groups-over-100mb
+                resource: aws.log-group
+                filters:
+                  - type: stored-bytes
+                    op: gt
+                    value: 100
+                    unit: MB
+
+              - name: log-groups-empty
+                resource: aws.log-group
+                filters:
+                  - type: stored-bytes
+                    op: eq
+                    value: 0
+    """
+
+    schema = type_schema(
+        'stored-bytes',
+        rinherit=ValueFilter.schema,
+        unit={'type': 'string', 'enum': ['B', 'KB', 'MB', 'GB']})
+    schema_alias = False
+
+    def __init__(self, data, manager=None):
+        super().__init__(data, manager)
+        self.data['key'] = 'storedBytes'
+
+    def get_permissions(self):
+        return ('logs:DescribeLogGroups',)
+
+    def match(self, i):
+        if 'storedBytes' not in i:
+            i['storedBytes'] = 0
+        unit = self.data.get('unit')
+        if unit and self.v is not None and isinstance(self.v, (int, float)):
+            multiplier = STORED_BYTES_UNIT_MAP[unit.lower()]
+            original_v = self.v
+            self.v = self.v * multiplier
+            result = super().match(i)
+            self.v = original_v
+            return result
+        return super().match(i)
+
+
 @resources.register('log-metric')
 class LogMetric(QueryResourceManager):
     class resource_type(TypeInfo):
