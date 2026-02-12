@@ -1,0 +1,45 @@
+{
+    "status_code": 200,
+    "data": {
+        "ResponseMetadata": {
+            "HTTPStatusCode": 200,
+            "RequestId": "a1b2c3d4-0003-0001-0001-000000000001",
+            "HTTPHeaders": {
+                "x-amzn-requestid": "a1b2c3d4-0003-0001-0001-000000000001",
+                "content-type": "application/x-amz-json-1.1"
+            }
+        },
+        "logGroups": [
+            {
+                "arn": "arn:aws:logs:us-east-1:123456789012:log-group:/app/no-retention-large:*",
+                "creationTime": 1600000000000,
+                "metricFilterCount": 0,
+                "logGroupName": "/app/no-retention-large",
+                "storedBytes": 524288000
+            },
+            {
+                "arn": "arn:aws:logs:us-east-1:123456789012:log-group:/app/no-retention-small:*",
+                "creationTime": 1600000000000,
+                "metricFilterCount": 0,
+                "logGroupName": "/app/no-retention-small",
+                "storedBytes": 1024
+            },
+            {
+                "arn": "arn:aws:logs:us-east-1:123456789012:log-group:/app/has-retention-large:*",
+                "creationTime": 1600000000000,
+                "metricFilterCount": 0,
+                "logGroupName": "/app/has-retention-large",
+                "retentionInDays": 90,
+                "storedBytes": 524288000
+            },
+            {
+                "arn": "arn:aws:logs:us-east-1:123456789012:log-group:/app/has-retention-small:*",
+                "creationTime": 1600000000000,
+                "metricFilterCount": 0,
+                "logGroupName": "/app/has-retention-small",
+                "retentionInDays": 30,
+                "storedBytes": 512
+            }
+        ]
+    }
+}
