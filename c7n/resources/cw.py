@@ -170,6 +170,33 @@ class CompositeAlarmDelete(BaseAction):
 
 @resources.register('log-group')
 class LogGroup(QueryResourceManager):
+    """Resource manager for CloudWatch Log Groups.
+
+    Log group resources from ``DescribeLogGroups`` include
+    ``storedBytes`` and optionally ``retentionInDays``.  This manager
+    adds PascalCase aliases (``StoredBytes`` and ``RetentionInDays``)
+    so policies can reference either form when filtering.
+
+    :example:
+
+    Filter log groups that have no retention policy and stored bytes
+    greater than 100 MB:
+
+    .. code-block:: yaml
+
+            policies:
+              - name: log-group-no-retention-with-data
+                resource: aws.log-group
+                filters:
+                  - type: value
+                    key: RetentionInDays
+                    value: absent
+                  - type: value
+                    key: StoredBytes
+                    value: 104857600
+                    op: greater-than
+    """
+
     class resource_type(TypeInfo):
         service = 'logs'
         arn_type = 'log-group'
@@ -184,7 +211,14 @@ class LogGroup(QueryResourceManager):
         cfn_type = 'AWS::Logs::LogGroup'
         permissions_augment = ("logs:ListTagsForResource",)
 
-    augment = universal_augment
+    def augment(self, resources):
+        resources = universal_augment(self, resources)
+        for r in resources:
+            if 'storedBytes' in r:
+                r['StoredBytes'] = r['storedBytes']
+            if 'retentionInDays' in r:
+                r['RetentionInDays'] = r['retentionInDays']
+        return resources
 
     def get_arns(self, resources):
         # log group arn in resource describe has ':*' suffix, not all

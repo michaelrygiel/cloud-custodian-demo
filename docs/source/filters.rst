@@ -496,6 +496,60 @@ incomplete multipart uploads.
 Here the ``list-item`` filter ensures that we check a combination of multiple
 properties for each individual lifecycle rule.
 
+CloudWatch Log Group Filtering by Retention and Size
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+CloudWatch Log Groups expose ``storedBytes`` and ``retentionInDays`` from the
+``DescribeLogGroups`` API.  Cloud Custodian normalizes these to PascalCase
+aliases (``StoredBytes`` and ``RetentionInDays``) so you can use either form.
+Note that ``retentionInDays`` / ``RetentionInDays`` is **absent** when no
+retention policy is configured.
+
+Filter log groups with no retention policy:
+
+  .. code-block:: yaml
+
+    policies:
+      - name: log-group-no-retention
+        resource: aws.log-group
+        filters:
+          - type: value
+            key: RetentionInDays
+            value: absent
+
+Filter log groups with stored bytes greater than 100 MB:
+
+  .. code-block:: yaml
+
+    policies:
+      - name: log-group-large
+        resource: aws.log-group
+        filters:
+          - type: value
+            key: StoredBytes
+            value: 104857600
+            op: greater-than
+
+Combine filters to enforce retention on log groups that have no retention
+policy and exceed a size threshold:
+
+  .. code-block:: yaml
+
+    policies:
+      - name: log-group-no-retention-with-data
+        resource: aws.log-group
+        filters:
+          - type: value
+            key: RetentionInDays
+            value: absent
+          - type: value
+            key: StoredBytes
+            value: 104857600
+            op: greater-than
+        actions:
+          - type: retention
+            days: 14
+
 Event Filter
 -------------
 
