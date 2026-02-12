@@ -288,6 +288,80 @@ class LogGroupMetrics(MetricsFilter):
         return [{'Name': 'LogGroupName', 'Value': resource['logGroupName']}]
 
 
+@LogGroup.filter_registry.register('retention')
+class LogGroupRetentionFilter(ValueFilter):
+    """Filters log groups based on their retention period setting.
+
+    The ``retentionInDays`` attribute is present only when a retention
+    policy has been configured on the log group; it is omitted entirely
+    when no retention is set.
+
+    :example:
+
+    .. code-block:: yaml
+
+            policies:
+              - name: log-groups-no-retention
+                resource: aws.log-group
+                filters:
+                  - type: retention
+                    value: absent
+
+              - name: log-groups-retention-gt-90
+                resource: aws.log-group
+                filters:
+                  - type: retention
+                    value: 90
+                    op: greater-than
+    """
+
+    schema = type_schema('retention', rinherit=ValueFilter.schema)
+    schema_alias = False
+    permissions = ()
+
+    def __init__(self, data, manager=None):
+        data = dict(data)
+        data.setdefault('key', 'retentionInDays')
+        super().__init__(data, manager)
+
+
+@LogGroup.filter_registry.register('size')
+class LogGroupSizeFilter(ValueFilter):
+    """Filters log groups based on their stored size in bytes.
+
+    The ``storedBytes`` attribute is always present on log group
+    resources returned by the ``describe_log_groups`` API.
+
+    :example:
+
+    .. code-block:: yaml
+
+            policies:
+              - name: log-groups-non-empty
+                resource: aws.log-group
+                filters:
+                  - type: size
+                    value: 0
+                    op: greater-than
+
+              - name: log-groups-over-100mb
+                resource: aws.log-group
+                filters:
+                  - type: size
+                    value: 104857600
+                    op: greater-than
+    """
+
+    schema = type_schema('size', rinherit=ValueFilter.schema)
+    schema_alias = False
+    permissions = ()
+
+    def __init__(self, data, manager=None):
+        data = dict(data)
+        data.setdefault('key', 'storedBytes')
+        super().__init__(data, manager)
+
+
 @resources.register('log-metric')
 class LogMetric(QueryResourceManager):
     class resource_type(TypeInfo):

@@ -1,0 +1,16 @@
+{
+    "status_code": 200,
+    "data": {
+        "ResponseMetadata": {
+            "HTTPStatusCode": 200,
+            "RequestId": "a1b2c3d4-0002-0001-0001-000000000002",
+            "HTTPHeaders": {
+                "x-amzn-requestid": "a1b2c3d4-0002-0001-0001-000000000002",
+                "date": "Thu, 01 Jan 2026 00:00:00 GMT",
+                "content-type": "application/x-amz-json-1.1"
+            }
+        },
+        "ResourceTagMappingList": [],
+        "PaginationToken": ""
+    }
+}
