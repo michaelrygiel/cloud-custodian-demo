@@ -759,3 +759,76 @@ class InstanceGroupManager(ChildResourceManager):
             'use_child_query': False,
         }
         default_report_fields = ['id', 'name', 'dnsName', 'creationTime', 'visibility']
+
+
+@resources.register('address')
+class Address(QueryResourceManager):
+    """GCP resource: https://cloud.google.com/compute/docs/reference/rest/v1/addresses
+    """
+    class resource_type(TypeInfo):
+        service = 'compute'
+        version = 'v1'
+        component = 'addresses'
+        enum_spec = ('aggregatedList', 'items.*.addresses[]', None)
+        scope = 'project'
+        name = id = 'name'
+        labels = True
+        default_report_fields = [
+            name, "description", "address", "status",
+            "region", "addressType", "creationTimestamp"
+        ]
+        asset_type = "compute.googleapis.com/Address"
+        urn_component = "address"
+
+        @staticmethod
+        def get(client, resource_info):
+            return client.execute_command(
+                'get', {'project': resource_info['project_id'],
+                        'region': resource_info['location'],
+                        'address': resource_info[
+                            'resourceName'].rsplit('/', 1)[-1]})
+
+        @staticmethod
+        def get_label_params(resource, all_labels):
+            path_param_re = re.compile(
+                '.*?/projects/(.*?)/regions/(.*?)/addresses/(.*)')
+            project, region, address = path_param_re.match(
+                resource['selfLink']).groups()
+            return {'project': project, 'region': region, 'resource': address,
+                    'body': {
+                        'labels': all_labels,
+                        'labelFingerprint': resource['labelFingerprint']
+                    }}
+
+
+@Address.action_registry.register('delete')
+class AddressDelete(MethodAction):
+    """Delete a Compute Address.
+
+    :Example:
+
+    .. code-block:: yaml
+
+        policies:
+          - name: gcp-address-delete
+            resource: gcp.address
+            filters:
+              - type: value
+                key: status
+                value: RESERVED
+            actions:
+              - type: delete
+    """
+    schema = type_schema('delete')
+    method_spec = {'op': 'delete'}
+    attr_filter = ('status', ('RESERVED',))
+    path_param_re = re.compile(
+        '.*?/projects/(.*?)/regions/(.*?)/addresses/(.*)')
+
+    def get_resource_params(self, model, resource):
+        project, region, address = self.path_param_re.match(
+            resource['selfLink']).groups()
+        return {
+            'project': project,
+            'region': region,
+            'address': address}
