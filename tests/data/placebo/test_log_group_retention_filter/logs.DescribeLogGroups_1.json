@@ -1,0 +1,46 @@
+{
+    "status_code": 200,
+    "data": {
+        "logGroups": [
+            {
+                "logGroupName": "/aws/lambda/func-a",
+                "creationTime": 1598337789561,
+                "metricFilterCount": 0,
+                "arn": "arn:aws:logs:us-east-1:644160558196:log-group:/aws/lambda/func-a:*",
+                "storedBytes": 5242880,
+                "retentionInDays": 90
+            },
+            {
+                "logGroupName": "/aws/lambda/func-b",
+                "creationTime": 1598337789562,
+                "metricFilterCount": 0,
+                "arn": "arn:aws:logs:us-east-1:644160558196:log-group:/aws/lambda/func-b:*",
+                "storedBytes": 1048576
+            },
+            {
+                "logGroupName": "/aws/lambda/func-c",
+                "creationTime": 1598337789563,
+                "metricFilterCount": 0,
+                "arn": "arn:aws:logs:us-east-1:644160558196:log-group:/aws/lambda/func-c:*",
+                "storedBytes": 0,
+                "retentionInDays": 30
+            },
+            {
+                "logGroupName": "/aws/lambda/func-d",
+                "creationTime": 1598337789564,
+                "metricFilterCount": 0,
+                "arn": "arn:aws:logs:us-east-1:644160558196:log-group:/aws/lambda/func-d:*",
+                "storedBytes": 209715200,
+                "retentionInDays": 365
+            },
+            {
+                "logGroupName": "/aws/lambda/func-e",
+                "creationTime": 1598337789565,
+                "metricFilterCount": 0,
+                "arn": "arn:aws:logs:us-east-1:644160558196:log-group:/aws/lambda/func-e:*",
+                "storedBytes": 52428800
+            }
+        ],
+        "ResponseMetadata": {}
+    }
+}
