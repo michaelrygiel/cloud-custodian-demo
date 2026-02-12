@@ -184,7 +184,11 @@ class LogGroup(QueryResourceManager):
         cfn_type = 'AWS::Logs::LogGroup'
         permissions_augment = ("logs:ListTagsForResource",)
 
-    augment = universal_augment
+    def augment(self, resources):
+        resources = universal_augment(self, resources)
+        for r in resources:
+            r.setdefault('retentionInDays', -1)
+        return resources
 
     def get_arns(self, resources):
         # log group arn in resource describe has ':*' suffix, not all
@@ -279,6 +283,81 @@ class InsightRuleDelete(BaseAction):
             self.manager.retry(
                 client.delete_insight_rules,
                 RuleNames=[r['Name'] for r in resource_set])
+
+
+@LogGroup.filter_registry.register('log-group-retention')
+class LogGroupRetentionFilter(ValueFilter):
+    """Filters log groups based on their retention period in days.
+
+    When no retention is configured on a log group, the normalized
+    value of ``retentionInDays`` is ``-1``.
+
+    :example:
+
+    .. code-block:: yaml
+
+            policies:
+              - name: log-groups-no-retention
+                resource: log-group
+                filters:
+                  - type: log-group-retention
+                    value: -1
+                    op: eq
+
+              - name: log-groups-retention-too-long
+                resource: log-group
+                filters:
+                  - type: log-group-retention
+                    value: 365
+                    op: gt
+    """
+    schema = type_schema(
+        'log-group-retention',
+        rinherit=ValueFilter.schema,
+        **{'key': {'type': 'string', 'default': 'retentionInDays'}}
+    )
+    schema_alias = False
+
+    def __init__(self, data, manager=None):
+        data = dict(data)
+        data.setdefault('key', 'retentionInDays')
+        super().__init__(data, manager)
+
+
+@LogGroup.filter_registry.register('log-group-size')
+class LogGroupSizeFilter(ValueFilter):
+    """Filters log groups based on their stored size in bytes.
+
+    :example:
+
+    .. code-block:: yaml
+
+            policies:
+              - name: log-groups-with-data
+                resource: log-group
+                filters:
+                  - type: log-group-size
+                    value: 0
+                    op: gt
+
+              - name: log-groups-over-100mb
+                resource: log-group
+                filters:
+                  - type: log-group-size
+                    value: 104857600
+                    op: gt
+    """
+    schema = type_schema(
+        'log-group-size',
+        rinherit=ValueFilter.schema,
+        **{'key': {'type': 'string', 'default': 'storedBytes'}}
+    )
+    schema_alias = False
+
+    def __init__(self, data, manager=None):
+        data = dict(data)
+        data.setdefault('key', 'storedBytes')
+        super().__init__(data, manager)
 
 
 @LogGroup.filter_registry.register('metrics')

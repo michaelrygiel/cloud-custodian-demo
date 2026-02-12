@@ -1,0 +1,39 @@
+{
+    "status_code": 200,
+    "data": {
+        "logGroups": [
+            {
+                "logGroupName": "app-logs-with-retention",
+                "creationTime": 1470652575943,
+                "metricFilterCount": 0,
+                "arn": "arn:aws:logs:us-east-1:644160558196:log-group:app-logs-with-retention:*",
+                "storedBytes": 50000,
+                "retentionInDays": 90
+            },
+            {
+                "logGroupName": "app-logs-short-retention",
+                "creationTime": 1470652575943,
+                "metricFilterCount": 0,
+                "arn": "arn:aws:logs:us-east-1:644160558196:log-group:app-logs-short-retention:*",
+                "storedBytes": 1000,
+                "retentionInDays": 7
+            },
+            {
+                "logGroupName": "app-logs-no-retention",
+                "creationTime": 1470652575943,
+                "metricFilterCount": 0,
+                "arn": "arn:aws:logs:us-east-1:644160558196:log-group:app-logs-no-retention:*",
+                "storedBytes": 200000
+            },
+            {
+                "logGroupName": "app-logs-long-retention",
+                "creationTime": 1470652575943,
+                "metricFilterCount": 0,
+                "arn": "arn:aws:logs:us-east-1:644160558196:log-group:app-logs-long-retention:*",
+                "storedBytes": 0,
+                "retentionInDays": 400
+            }
+        ],
+        "ResponseMetadata": {}
+    }
+}

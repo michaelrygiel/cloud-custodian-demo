@@ -492,6 +492,125 @@ class LogGroupTest(BaseTest):
         self.assertEqual(len(resources), 2)
         self.assertIn('c7n:MetricAlarms', resources[0])
 
+    def test_retention_filter_no_retention(self):
+        factory = self.replay_flight_data("test_log_group_retention_filter")
+        p = self.load_policy(
+            {
+                "name": "log-groups-no-retention",
+                "resource": "log-group",
+                "filters": [
+                    {"type": "log-group-retention", "value": -1, "op": "eq"}
+                ],
+            },
+            session_factory=factory,
+        )
+        resources = p.run()
+        self.assertEqual(len(resources), 1)
+        self.assertEqual(resources[0]["logGroupName"], "app-logs-no-retention")
+        self.assertEqual(resources[0]["retentionInDays"], -1)
+
+    def test_retention_filter_gt(self):
+        factory = self.replay_flight_data("test_log_group_retention_filter")
+        p = self.load_policy(
+            {
+                "name": "log-groups-retention-gt",
+                "resource": "log-group",
+                "filters": [
+                    {"type": "log-group-retention", "value": 365, "op": "gt"}
+                ],
+            },
+            session_factory=factory,
+        )
+        resources = p.run()
+        self.assertEqual(len(resources), 1)
+        self.assertEqual(resources[0]["logGroupName"], "app-logs-long-retention")
+
+    def test_retention_filter_present(self):
+        factory = self.replay_flight_data("test_log_group_retention_filter")
+        p = self.load_policy(
+            {
+                "name": "log-groups-retention-present",
+                "resource": "log-group",
+                "filters": [
+                    {"type": "log-group-retention", "value": -1, "op": "gt"}
+                ],
+            },
+            session_factory=factory,
+        )
+        resources = p.run()
+        self.assertEqual(len(resources), 3)
+        names = [r["logGroupName"] for r in resources]
+        self.assertIn("app-logs-with-retention", names)
+        self.assertIn("app-logs-short-retention", names)
+        self.assertIn("app-logs-long-retention", names)
+
+    def test_size_filter_gt_zero(self):
+        factory = self.replay_flight_data("test_log_group_size_filter")
+        p = self.load_policy(
+            {
+                "name": "log-groups-with-data",
+                "resource": "log-group",
+                "filters": [
+                    {"type": "log-group-size", "value": 0, "op": "gt"}
+                ],
+            },
+            session_factory=factory,
+        )
+        resources = p.run()
+        self.assertEqual(len(resources), 2)
+        names = [r["logGroupName"] for r in resources]
+        self.assertIn("app-logs-large", names)
+        self.assertIn("app-logs-medium", names)
+
+    def test_size_filter_eq_zero(self):
+        factory = self.replay_flight_data("test_log_group_size_filter")
+        p = self.load_policy(
+            {
+                "name": "log-groups-empty",
+                "resource": "log-group",
+                "filters": [
+                    {"type": "log-group-size", "value": 0, "op": "eq"}
+                ],
+            },
+            session_factory=factory,
+        )
+        resources = p.run()
+        self.assertEqual(len(resources), 1)
+        self.assertEqual(resources[0]["logGroupName"], "app-logs-empty")
+
+    def test_size_filter_over_100mb(self):
+        factory = self.replay_flight_data("test_log_group_size_filter")
+        p = self.load_policy(
+            {
+                "name": "log-groups-over-100mb",
+                "resource": "log-group",
+                "filters": [
+                    {"type": "log-group-size", "value": 104857600, "op": "gt"}
+                ],
+            },
+            session_factory=factory,
+        )
+        resources = p.run()
+        self.assertEqual(len(resources), 1)
+        self.assertEqual(resources[0]["logGroupName"], "app-logs-large")
+
+    def test_retention_normalization(self):
+        factory = self.replay_flight_data("test_log_group_retention_filter")
+        p = self.load_policy(
+            {
+                "name": "log-groups-all",
+                "resource": "log-group",
+                "filters": [
+                    {"type": "value", "key": "retentionInDays", "value": "present"}
+                ],
+            },
+            session_factory=factory,
+        )
+        resources = p.run()
+        self.assertEqual(len(resources), 4)
+        for r in resources:
+            self.assertIn("retentionInDays", r)
+
 
 class DestinationTest(BaseTest):
 
