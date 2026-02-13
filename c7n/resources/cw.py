@@ -281,6 +281,81 @@ class InsightRuleDelete(BaseAction):
                 RuleNames=[r['Name'] for r in resource_set])
 
 
+@LogGroup.filter_registry.register('retention')
+class LogGroupRetentionFilter(ValueFilter):
+    """Filter log groups by their retention period.
+
+    Filters CloudWatch log groups based on the ``retentionInDays`` attribute.
+    When no retention policy is set on a log group, the attribute is absent
+    from the resource description. Use ``value: absent`` to find groups
+    without a retention policy.
+
+    :example:
+
+    .. code-block:: yaml
+
+            policies:
+              - name: log-groups-no-retention
+                resource: log-group
+                filters:
+                  - type: retention
+                    value: absent
+
+              - name: log-groups-retention-over-90
+                resource: log-group
+                filters:
+                  - type: retention
+                    op: greater-than
+                    value: 90
+    """
+
+    schema = type_schema('retention', rinherit=ValueFilter.schema)
+    permissions = ('logs:DescribeLogGroups',)
+
+    def validate(self):
+        self.data.setdefault('key', 'retentionInDays')
+        return super().validate()
+
+
+@LogGroup.filter_registry.register('size')
+class LogGroupSizeFilter(ValueFilter):
+    """Filter log groups by their stored size in bytes.
+
+    Filters CloudWatch log groups based on the ``storedBytes`` attribute.
+    When ``storedBytes`` is missing from a resource, it is treated as 0.
+
+    :example:
+
+    .. code-block:: yaml
+
+            policies:
+              - name: log-groups-over-100mb
+                resource: log-group
+                filters:
+                  - type: size
+                    op: greater-than
+                    value: 100000000
+
+              - name: log-groups-empty
+                resource: log-group
+                filters:
+                  - type: size
+                    value: 0
+    """
+
+    schema = type_schema('size', rinherit=ValueFilter.schema)
+    permissions = ('logs:DescribeLogGroups',)
+
+    def validate(self):
+        self.data.setdefault('key', 'storedBytes')
+        return super().validate()
+
+    def get_resource_value(self, k, i):
+        if k == 'storedBytes' and k not in i:
+            return 0
+        return super().get_resource_value(k, i)
+
+
 @LogGroup.filter_registry.register('metrics')
 class LogGroupMetrics(MetricsFilter):
 
