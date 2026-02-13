@@ -184,7 +184,12 @@ class LogGroup(QueryResourceManager):
         cfn_type = 'AWS::Logs::LogGroup'
         permissions_augment = ("logs:ListTagsForResource",)
 
-    augment = universal_augment
+    def augment(self, resources):
+        resources = universal_augment(self, resources)
+        for r in resources:
+            r.setdefault('retentionInDays', None)
+            r.setdefault('storedBytes', 0)
+        return resources
 
     def get_arns(self, resources):
         # log group arn in resource describe has ':*' suffix, not all
@@ -279,6 +284,103 @@ class InsightRuleDelete(BaseAction):
             self.manager.retry(
                 client.delete_insight_rules,
                 RuleNames=[r['Name'] for r in resource_set])
+
+
+@LogGroup.filter_registry.register('retention')
+class LogGroupRetentionFilter(ValueFilter):
+    """Filters log groups based on their retention period.
+
+    When no retention policy is configured on a log group, AWS omits
+    the ``retentionInDays`` attribute. This filter normalizes that to
+    ``None`` so it can be matched with ``value: absent``.
+
+    :example:
+
+    Find log groups with no retention policy set:
+
+    .. code-block:: yaml
+
+            policies:
+              - name: log-group-no-retention
+                resource: aws.log-group
+                filters:
+                  - type: retention
+                    value: absent
+
+    Find log groups with retention greater than 90 days:
+
+    .. code-block:: yaml
+
+            policies:
+              - name: log-group-high-retention
+                resource: aws.log-group
+                filters:
+                  - type: retention
+                    value: 90
+                    op: gt
+    """
+
+    schema = type_schema(
+        'retention',
+        rinherit=ValueFilter.schema,
+        key={'type': 'string'},
+        value={'$ref': '#/definitions/filters_common/value'},
+        op={'$ref': '#/definitions/filters_common/comparison_operators'},
+    )
+    schema_alias = False
+    permissions = ('logs:DescribeLogGroups',)
+
+    def __init__(self, data, manager=None):
+        data = dict(data)
+        data.setdefault('key', 'retentionInDays')
+        super().__init__(data, manager)
+
+
+@LogGroup.filter_registry.register('storage-size')
+class LogGroupStorageSizeFilter(ValueFilter):
+    """Filters log groups based on their stored bytes.
+
+    :example:
+
+    Find log groups with stored data exceeding 100 MB:
+
+    .. code-block:: yaml
+
+            policies:
+              - name: log-group-large-storage
+                resource: aws.log-group
+                filters:
+                  - type: storage-size
+                    value: 104857600
+                    op: gt
+
+    Find log groups with zero stored bytes:
+
+    .. code-block:: yaml
+
+            policies:
+              - name: log-group-empty
+                resource: aws.log-group
+                filters:
+                  - type: storage-size
+                    value: 0
+                    op: eq
+    """
+
+    schema = type_schema(
+        'storage-size',
+        rinherit=ValueFilter.schema,
+        key={'type': 'string'},
+        value={'$ref': '#/definitions/filters_common/value'},
+        op={'$ref': '#/definitions/filters_common/comparison_operators'},
+    )
+    schema_alias = False
+    permissions = ('logs:DescribeLogGroups',)
+
+    def __init__(self, data, manager=None):
+        data = dict(data)
+        data.setdefault('key', 'storedBytes')
+        super().__init__(data, manager)
 
 
 @LogGroup.filter_registry.register('metrics')
