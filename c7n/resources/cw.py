@@ -184,7 +184,12 @@ class LogGroup(QueryResourceManager):
         cfn_type = 'AWS::Logs::LogGroup'
         permissions_augment = ("logs:ListTagsForResource",)
 
-    augment = universal_augment
+    def augment(self, resources):
+        resources = universal_augment(self, resources)
+        for r in resources:
+            r.setdefault('retentionInDays', None)
+            r.setdefault('storedBytes', 0)
+        return resources
 
     def get_arns(self, resources):
         # log group arn in resource describe has ':*' suffix, not all
@@ -279,6 +284,95 @@ class InsightRuleDelete(BaseAction):
             self.manager.retry(
                 client.delete_insight_rules,
                 RuleNames=[r['Name'] for r in resource_set])
+
+
+@LogGroup.filter_registry.register('retention')
+class LogGroupRetentionFilter(ValueFilter):
+    """Filters CloudWatch log groups by their retention period.
+
+    This filter allows selecting log groups based on the value of
+    ``retentionInDays``.  When AWS does not have a retention policy
+    configured for a log group the field is normalised to ``None`` so
+    that ``present`` / ``absent`` checks work as expected.
+
+    :example:
+
+    Find log groups that have no retention policy configured:
+
+    .. code-block:: yaml
+
+            policies:
+              - name: log-group-no-retention
+                resource: aws.log-group
+                filters:
+                  - type: retention
+                    value: absent
+
+    Find log groups whose retention period exceeds 90 days:
+
+    .. code-block:: yaml
+
+            policies:
+              - name: log-group-high-retention
+                resource: aws.log-group
+                filters:
+                  - type: retention
+                    value: 90
+                    op: gt
+    """
+
+    schema = type_schema(
+        'retention', rinherit=ValueFilter.schema)
+    schema_alias = False
+    permissions = ('logs:DescribeLogGroups',)
+
+    def __init__(self, data, manager=None):
+        super().__init__(data, manager)
+        self.data['key'] = 'retentionInDays'
+
+
+@LogGroup.filter_registry.register('size')
+class LogGroupSizeFilter(ValueFilter):
+    """Filters CloudWatch log groups by their stored size in bytes.
+
+    This filter allows selecting log groups based on the value of
+    ``storedBytes`` returned by ``DescribeLogGroups``.
+
+    :example:
+
+    Find log groups that have stored data (non-empty):
+
+    .. code-block:: yaml
+
+            policies:
+              - name: log-group-non-empty
+                resource: aws.log-group
+                filters:
+                  - type: size
+                    value: 0
+                    op: gt
+
+    Find log groups larger than 100 MB:
+
+    .. code-block:: yaml
+
+            policies:
+              - name: log-group-large
+                resource: aws.log-group
+                filters:
+                  - type: size
+                    value: 100000000
+                    op: gt
+    """
+
+    schema = type_schema(
+        'size', rinherit=ValueFilter.schema)
+    schema_alias = False
+    permissions = ('logs:DescribeLogGroups',)
+
+    def __init__(self, data, manager=None):
+        super().__init__(data, manager)
+        self.data['key'] = 'storedBytes'
 
 
 @LogGroup.filter_registry.register('metrics')
