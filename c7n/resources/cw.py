@@ -288,6 +288,86 @@ class LogGroupMetrics(MetricsFilter):
         return [{'Name': 'LogGroupName', 'Value': resource['logGroupName']}]
 
 
+@LogGroup.filter_registry.register('retention-days')
+class LogGroupRetentionFilter(ValueFilter):
+    """Filter log groups by their retention period in days.
+
+    When no retention policy is set on a log group, the ``retentionInDays``
+    key is absent from the describe response.  This filter normalizes the
+    value to ``-1`` for groups that have no retention so that comparisons
+    work predictably (e.g. filtering for ``absent`` or numeric thresholds).
+
+    :example:
+
+    .. code-block:: yaml
+
+            policies:
+              - name: log-groups-no-retention
+                resource: aws.log-group
+                filters:
+                  - type: retention-days
+                    value: absent
+
+              - name: log-groups-short-retention
+                resource: aws.log-group
+                filters:
+                  - type: retention-days
+                    key: retentionInDays
+                    op: less-than
+                    value: 14
+    """
+
+    schema = type_schema('retention-days', rinherit=ValueFilter.schema)
+    schema_alias = False
+
+    def process(self, resources, event=None):
+        for r in resources:
+            if 'retentionInDays' not in r:
+                r['retentionInDays'] = -1
+        if 'key' not in self.data:
+            self.data['key'] = 'retentionInDays'
+        return super().process(resources, event)
+
+
+@LogGroup.filter_registry.register('stored-bytes')
+class LogGroupStoredBytesFilter(ValueFilter):
+    """Filter log groups by their stored size in bytes.
+
+    The ``storedBytes`` field is present on all log groups from the
+    describe response.  This filter defaults the comparison key to
+    ``storedBytes`` if not explicitly provided.
+
+    :example:
+
+    .. code-block:: yaml
+
+            policies:
+              - name: log-groups-large
+                resource: aws.log-group
+                filters:
+                  - type: stored-bytes
+                    op: greater-than
+                    value: 104857600
+
+              - name: log-groups-empty
+                resource: aws.log-group
+                filters:
+                  - type: stored-bytes
+                    op: eq
+                    value: 0
+    """
+
+    schema = type_schema('stored-bytes', rinherit=ValueFilter.schema)
+    schema_alias = False
+
+    def process(self, resources, event=None):
+        for r in resources:
+            r.setdefault('storedBytes', 0)
+        if 'key' not in self.data:
+            self.data['key'] = 'storedBytes'
+        return super().process(resources, event)
+
+
 @resources.register('log-metric')
 class LogMetric(QueryResourceManager):
     class resource_type(TypeInfo):
