@@ -492,6 +492,123 @@ class LogGroupTest(BaseTest):
         self.assertEqual(len(resources), 2)
         self.assertIn('c7n:MetricAlarms', resources[0])
 
+    def test_retention_filter_absent(self):
+        factory = self.replay_flight_data("test_log_group_retention_filter")
+        p = self.load_policy(
+            {
+                "name": "log-group-no-retention",
+                "resource": "log-group",
+                "filters": [{"type": "retention", "value": "absent"}],
+            },
+            session_factory=factory,
+        )
+        resources = p.run()
+        self.assertEqual(len(resources), 1)
+        self.assertEqual(
+            resources[0]["logGroupName"], "/aws/lambda/func-no-retention"
+        )
+
+    def test_retention_filter_present(self):
+        factory = self.replay_flight_data("test_log_group_retention_filter")
+        p = self.load_policy(
+            {
+                "name": "log-group-has-retention",
+                "resource": "log-group",
+                "filters": [{"type": "retention", "value": "present"}],
+            },
+            session_factory=factory,
+        )
+        resources = p.run()
+        self.assertEqual(len(resources), 2)
+        names = {r["logGroupName"] for r in resources}
+        self.assertEqual(
+            names,
+            {
+                "/aws/lambda/func-with-retention",
+                "/aws/lambda/func-short-retention",
+            },
+        )
+
+    def test_retention_filter_numeric(self):
+        factory = self.replay_flight_data("test_log_group_retention_filter")
+        p = self.load_policy(
+            {
+                "name": "log-group-retention-short",
+                "resource": "log-group",
+                "filters": [
+                    {"type": "retention", "op": "less-than", "value": 30}
+                ],
+            },
+            session_factory=factory,
+        )
+        resources = p.run()
+        self.assertEqual(len(resources), 1)
+        self.assertEqual(
+            resources[0]["logGroupName"], "/aws/lambda/func-short-retention"
+        )
+        self.assertEqual(resources[0]["retentionInDays"], 14)
+
+    def test_size_filter_gt_zero(self):
+        factory = self.replay_flight_data("test_log_group_size_filter")
+        p = self.load_policy(
+            {
+                "name": "log-group-non-empty",
+                "resource": "log-group",
+                "filters": [
+                    {"type": "size", "op": "greater-than", "value": 0}
+                ],
+            },
+            session_factory=factory,
+        )
+        resources = p.run()
+        self.assertEqual(len(resources), 2)
+        names = {r["logGroupName"] for r in resources}
+        self.assertEqual(
+            names,
+            {"/aws/lambda/func-large", "/aws/lambda/func-small"},
+        )
+
+    def test_size_filter_threshold(self):
+        factory = self.replay_flight_data("test_log_group_size_filter")
+        p = self.load_policy(
+            {
+                "name": "log-group-over-100mb",
+                "resource": "log-group",
+                "filters": [
+                    {
+                        "type": "size",
+                        "op": "greater-than",
+                        "value": 104857600,
+                    }
+                ],
+            },
+            session_factory=factory,
+        )
+        resources = p.run()
+        self.assertEqual(len(resources), 1)
+        self.assertEqual(
+            resources[0]["logGroupName"], "/aws/lambda/func-large"
+        )
+        self.assertEqual(resources[0]["storedBytes"], 209715200)
+
+    def test_size_filter_eq_zero(self):
+        factory = self.replay_flight_data("test_log_group_size_filter")
+        p = self.load_policy(
+            {
+                "name": "log-group-empty",
+                "resource": "log-group",
+                "filters": [
+                    {"type": "size", "op": "equal", "value": 0}
+                ],
+            },
+            session_factory=factory,
+        )
+        resources = p.run()
+        self.assertEqual(len(resources), 1)
+        self.assertEqual(
+            resources[0]["logGroupName"], "/aws/lambda/func-empty"
+        )
+
 
 class DestinationTest(BaseTest):
 

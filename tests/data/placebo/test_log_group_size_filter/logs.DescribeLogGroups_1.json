@@ -1,0 +1,30 @@
+{
+    "status_code": 200,
+    "data": {
+        "logGroups": [
+            {
+                "logGroupName": "/aws/lambda/func-large",
+                "creationTime": 1470652575943,
+                "metricFilterCount": 0,
+                "arn": "arn:aws:logs:us-east-1:644160558196:log-group:/aws/lambda/func-large:*",
+                "storedBytes": 209715200,
+                "retentionInDays": 90
+            },
+            {
+                "logGroupName": "/aws/lambda/func-small",
+                "creationTime": 1466943945968,
+                "metricFilterCount": 0,
+                "arn": "arn:aws:logs:us-east-1:644160558196:log-group:/aws/lambda/func-small:*",
+                "storedBytes": 4904
+            },
+            {
+                "logGroupName": "/aws/lambda/func-empty",
+                "creationTime": 1471076934753,
+                "metricFilterCount": 0,
+                "arn": "arn:aws:logs:us-east-1:644160558196:log-group:/aws/lambda/func-empty:*",
+                "storedBytes": 0
+            }
+        ],
+        "ResponseMetadata": {}
+    }
+}

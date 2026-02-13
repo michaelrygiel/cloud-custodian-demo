@@ -1,0 +1,31 @@
+{
+    "status_code": 200,
+    "data": {
+        "logGroups": [
+            {
+                "logGroupName": "/aws/lambda/func-with-retention",
+                "creationTime": 1470652575943,
+                "metricFilterCount": 0,
+                "arn": "arn:aws:logs:us-east-1:644160558196:log-group:/aws/lambda/func-with-retention:*",
+                "storedBytes": 32987,
+                "retentionInDays": 90
+            },
+            {
+                "logGroupName": "/aws/lambda/func-short-retention",
+                "creationTime": 1466943945968,
+                "metricFilterCount": 0,
+                "arn": "arn:aws:logs:us-east-1:644160558196:log-group:/aws/lambda/func-short-retention:*",
+                "storedBytes": 4904,
+                "retentionInDays": 14
+            },
+            {
+                "logGroupName": "/aws/lambda/func-no-retention",
+                "creationTime": 1471076934753,
+                "metricFilterCount": 0,
+                "arn": "arn:aws:logs:us-east-1:644160558196:log-group:/aws/lambda/func-no-retention:*",
+                "storedBytes": 0
+            }
+        ],
+        "ResponseMetadata": {}
+    }
+}

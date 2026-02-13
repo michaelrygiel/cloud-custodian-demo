@@ -288,6 +288,88 @@ class LogGroupMetrics(MetricsFilter):
         return [{'Name': 'LogGroupName', 'Value': resource['logGroupName']}]
 
 
+@LogGroup.filter_registry.register('retention')
+class LogGroupRetentionFilter(ValueFilter):
+    """Filter log groups by their retention period.
+
+    Filters CloudWatch log groups based on the ``retentionInDays`` attribute.
+    When no retention policy is configured on a log group the attribute is
+    absent from the API response; using ``value: absent`` will match those
+    groups.
+
+    :example:
+
+    .. code-block:: yaml
+
+            policies:
+              - name: log-group-no-retention
+                resource: log-group
+                filters:
+                  - type: retention
+                    value: absent
+
+              - name: log-group-retention-too-short
+                resource: log-group
+                filters:
+                  - type: retention
+                    op: less-than
+                    value: 90
+    """
+
+    schema = type_schema('retention', rinherit=ValueFilter.schema)
+    schema_alias = False
+    permissions = ('logs:DescribeLogGroups',)
+
+    def __init__(self, data, manager=None):
+        super().__init__(data, manager)
+        self.data['key'] = 'retentionInDays'
+
+    def process(self, resources, event=None):
+        return super().process(resources, event)
+
+
+@LogGroup.filter_registry.register('size')
+class LogGroupSizeFilter(ValueFilter):
+    """Filter log groups by their stored size in bytes.
+
+    Filters CloudWatch log groups based on the ``storedBytes`` attribute
+    returned by ``describe_log_groups``.  The value is in bytes; for
+    example, 100 MB equals ``104857600``.
+
+    :example:
+
+    .. code-block:: yaml
+
+            policies:
+              - name: log-group-non-empty
+                resource: log-group
+                filters:
+                  - type: size
+                    op: greater-than
+                    value: 0
+
+              - name: log-group-over-100mb
+                resource: log-group
+                filters:
+                  - type: size
+                    op: greater-than
+                    value: 104857600
+    """
+
+    schema = type_schema('size', rinherit=ValueFilter.schema)
+    schema_alias = False
+    permissions = ('logs:DescribeLogGroups',)
+
+    def __init__(self, data, manager=None):
+        super().__init__(data, manager)
+        self.data['key'] = 'storedBytes'
+
+    def process(self, resources, event=None):
+        for r in resources:
+            r.setdefault('storedBytes', 0)
+        return super().process(resources, event)
+
+
 @resources.register('log-metric')
 class LogMetric(QueryResourceManager):
     class resource_type(TypeInfo):
