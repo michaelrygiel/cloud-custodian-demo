@@ -1,0 +1,17 @@
+{
+    "status_code": 200,
+    "data": {
+        "PaginationToken": "",
+        "ResourceTagMappingList": [],
+        "ResponseMetadata": {
+            "RequestId": "d4e5f6a7-4567-89ab-cdef-012345678901",
+            "HTTPStatusCode": 200,
+            "HTTPHeaders": {
+                "x-amzn-requestid": "d4e5f6a7-4567-89ab-cdef-012345678901",
+                "content-type": "application/x-amz-json-1.1",
+                "date": "Mon, 01 Jan 2024 00:00:00 GMT"
+            },
+            "RetryAttempts": 0
+        }
+    }
+}

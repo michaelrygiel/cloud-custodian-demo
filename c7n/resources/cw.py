@@ -288,6 +288,71 @@ class LogGroupMetrics(MetricsFilter):
         return [{'Name': 'LogGroupName', 'Value': resource['logGroupName']}]
 
 
+@LogGroup.filter_registry.register('retention-days')
+class LogGroupRetentionDays(ValueFilter):
+    """Filter log groups by their retention period in days.
+
+    :example:
+
+    .. code-block:: yaml
+
+            policies:
+              - name: log-groups-no-retention
+                resource: log-group
+                filters:
+                  - type: retention-days
+                    value: absent
+
+              - name: log-groups-short-retention
+                resource: log-group
+                filters:
+                  - type: retention-days
+                    op: less-than
+                    value: 30
+    """
+
+    schema = type_schema('retention-days', rinherit=ValueFilter.schema)
+    schema_alias = False
+    permissions = ('logs:DescribeLogGroups',)
+
+    def __init__(self, data, manager=None):
+        super().__init__(data, manager)
+        self.data['key'] = 'retentionInDays'
+
+
+@LogGroup.filter_registry.register('stored-bytes')
+class LogGroupStoredBytes(ValueFilter):
+    """Filter log groups by their stored size in bytes.
+
+    :example:
+
+    .. code-block:: yaml
+
+            policies:
+              - name: log-groups-with-data
+                resource: log-group
+                filters:
+                  - type: stored-bytes
+                    op: greater-than
+                    value: 0
+
+              - name: log-groups-over-100mb
+                resource: log-group
+                filters:
+                  - type: stored-bytes
+                    op: greater-than
+                    value: 104857600
+    """
+
+    schema = type_schema('stored-bytes', rinherit=ValueFilter.schema)
+    schema_alias = False
+    permissions = ('logs:DescribeLogGroups',)
+
+    def __init__(self, data, manager=None):
+        super().__init__(data, manager)
+        self.data['key'] = 'storedBytes'
+
+
 @resources.register('log-metric')
 class LogMetric(QueryResourceManager):
     class resource_type(TypeInfo):
