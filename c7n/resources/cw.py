@@ -306,13 +306,13 @@ class LogGroupRetentionFilter(ValueFilter):
                 resource: aws.log-group
                 filters:
                   - type: retention-days
-                    value: absent
+                    op: eq
+                    value: -1
 
               - name: log-groups-short-retention
                 resource: aws.log-group
                 filters:
                   - type: retention-days
-                    key: retentionInDays
                     op: less-than
                     value: 14
     """
