@@ -170,6 +170,58 @@ class CompositeAlarmDelete(BaseAction):
 
 @resources.register('log-group')
 class LogGroup(QueryResourceManager):
+    """Resource manager for CloudWatch Log Groups.
+
+    Log group resources include ``storedBytes`` (always present, integer)
+    and ``retentionInDays`` (present only when a retention policy is set).
+    To make filtering consistent, the augment step normalizes
+    ``retentionInDays`` to ``None`` when the field is absent from the
+    API response.
+
+    :example:
+
+    Filter log groups that have no retention policy set:
+
+    .. code-block:: yaml
+
+            policies:
+              - name: log-group-no-retention
+                resource: aws.log-group
+                filters:
+                  - type: value
+                    key: retentionInDays
+                    value: absent
+
+    Filter log groups with stored bytes above a threshold:
+
+    .. code-block:: yaml
+
+            policies:
+              - name: log-group-large-stored-bytes
+                resource: aws.log-group
+                filters:
+                  - type: value
+                    key: storedBytes
+                    value: 104857600
+                    op: greater-than
+
+    Combined filter for log groups with no retention and size above 100 MB:
+
+    .. code-block:: yaml
+
+            policies:
+              - name: log-group-no-retention-large
+                resource: aws.log-group
+                filters:
+                  - type: value
+                    key: retentionInDays
+                    value: absent
+                  - type: value
+                    key: storedBytes
+                    value: 104857600
+                    op: greater-than
+    """
+
     class resource_type(TypeInfo):
         service = 'logs'
         arn_type = 'log-group'
@@ -184,7 +236,11 @@ class LogGroup(QueryResourceManager):
         cfn_type = 'AWS::Logs::LogGroup'
         permissions_augment = ("logs:ListTagsForResource",)
 
-    augment = universal_augment
+    def augment(self, resources):
+        resources = universal_augment(self, resources)
+        for r in resources:
+            r.setdefault('retentionInDays', None)
+        return resources
 
     def get_arns(self, resources):
         # log group arn in resource describe has ':*' suffix, not all

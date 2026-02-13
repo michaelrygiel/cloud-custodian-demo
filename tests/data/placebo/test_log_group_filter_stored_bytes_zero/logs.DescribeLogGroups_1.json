@@ -1,0 +1,32 @@
+{
+    "status_code": 200,
+    "data": {
+        "ResponseMetadata": {
+            "HTTPStatusCode": 200,
+            "RequestId": "a1b2c3d4-0002-0001-0001-000000000001",
+            "HTTPHeaders": {
+                "x-amzn-requestid": "a1b2c3d4-0002-0001-0001-000000000001",
+                "date": "Thu, 01 Jan 2026 00:00:00 GMT",
+                "content-type": "application/x-amz-json-1.1"
+            }
+        },
+        "logGroups": [
+            {
+                "arn": "arn:aws:logs:us-east-1:123456789012:log-group:/aws/lambda/empty-group:*",
+                "creationTime": 1700000000000,
+                "metricFilterCount": 0,
+                "logGroupName": "/aws/lambda/empty-group",
+                "storedBytes": 0,
+                "retentionInDays": 7
+            },
+            {
+                "arn": "arn:aws:logs:us-east-1:123456789012:log-group:/aws/lambda/nonempty-group:*",
+                "creationTime": 1700000000000,
+                "metricFilterCount": 0,
+                "logGroupName": "/aws/lambda/nonempty-group",
+                "storedBytes": 5000,
+                "retentionInDays": 30
+            }
+        ]
+    }
+}
